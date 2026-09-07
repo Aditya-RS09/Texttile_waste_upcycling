@@ -1,0 +1,684 @@
+/* ==========================================================================
+   REWEAVE — GLOBAL STYLESHEET
+   Textile Waste Upcycling Network  ·  PRJ_53
+   --------------------------------------------------------------------------
+   Read this file top-to-bottom once and you understand the whole look.
+
+   1. TOKENS       -> colours / fonts / spacing reused everywhere
+   2. RESET        -> remove browser defaults
+   3. TYPOGRAPHY   -> headlines, labels, body text
+   4. UTILITIES    -> tiny helper classes (.row, .grid-3, .mt-5 ...)
+   5. LIQUID GLASS -> the Apple-style translucent buttons & cards  <-- ★
+   6. LAYOUT       -> the dashboard shell (sidebar + topbar)
+   7. COMPONENTS   -> cards, inputs, badges, tables, chart
+   8. AUTH SCREENS -> login / signup
+   9. RESPONSIVE   -> tablet / phone
+
+   Class naming: .block, .block-element, .block--modifier
+   e.g.           .card, .card-title, .btn--primary
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. TOKENS   <-- change a value here and the WHOLE app changes
+   ========================================================================== */
+:root {
+  /* --- Core palette: warm near-black, cream paper, crimson accent --- */
+  --ink:        #17120F;   /* darkest — auth background, sidebar          */
+  --ink-2:      #221B17;   /* a raised surface sitting on --ink           */
+  --ink-3:      #2E2620;   /* hover surface inside dark areas             */
+
+  --paper:      #F4F0EA;   /* main dashboard background (warm off-white)  */
+  --white:      #FFFFFF;   /* cards                                       */
+
+  --red:        #C0362B;   /* THE accent: primary CTAs, eyebrow dashes    */
+  --red-dark:   #8E241C;   /* gradient end + hover                        */
+  --red-soft:   #FBEAE8;   /* light red tint background                   */
+
+  --text:       #1B1512;   /* body text on light backgrounds              */
+  --muted:      #7A716A;   /* secondary text on light                     */
+  --muted-dark: #A69C93;   /* secondary text on dark                      */
+  --line:       #E2DAD0;   /* borders on light                            */
+  --line-dark:  rgba(255, 255, 255, 0.13); /* borders on dark             */
+
+  /* --- Status colours (badges) --- */
+  --ok:   #2F7D5C;  --ok-soft:   #E4F1EA;
+  --warn: #A97417;  --warn-soft: #FBF0DA;
+  --bad:  #C0362B;  --bad-soft:  #FBEAE8;
+
+  /* --- Type --- */
+  --font-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+
+  /* --- Spacing scale (all multiples of 4px) --- */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+
+  /* --- Corners & shadows --- */
+  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-full: 999px;
+  --shadow-sm: 0 1px 2px rgba(23, 18, 15, .07);
+  --shadow-md: 0 8px 24px rgba(23, 18, 15, .09);
+  --shadow-lg: 0 20px 50px rgba(23, 18, 15, .18);
+}
+
+
+/* ==========================================================================
+   2. RESET
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  background: var(--paper);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img    { max-width: 100%; display: block; }
+button { font: inherit; cursor: pointer; }
+a      { color: inherit; text-decoration: none; }
+ul     { margin: 0; padding: 0; list-style: none; }
+input, select, textarea { font: inherit; }
+
+
+/* ==========================================================================
+   3. TYPOGRAPHY
+   ========================================================================== */
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  margin: 0;
+  line-height: 1.03;            /* very tight — that's the modernist look */
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+h1 { font-size: clamp(38px, 5.4vw, 68px); }
+h2 { font-size: clamp(26px, 3.4vw, 40px); }
+h3 { font-size: clamp(19px, 2.2vw, 24px); letter-spacing: -0.02em; }
+h4 { font-size: 17px; letter-spacing: -0.01em; line-height: 1.25; }
+
+p { margin: 0; }
+
+/* Small UPPERCASE tracked label with the red dash — the design's signature */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: var(--s3);
+  font-size: 11.5px; font-weight: 600;
+  letter-spacing: .18em; text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow::before { content: ''; width: 34px; height: 3px; background: var(--red); flex-shrink: 0; }
+.eyebrow--nodash::before { display: none; }
+.eyebrow--light { color: var(--muted-dark); }
+
+/* Same tracked micro-label but without the dash */
+.micro {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.text-muted  { color: var(--muted); }
+.text-dim    { color: var(--muted-dark); }
+.text-sm     { font-size: 13.5px; }
+.text-xs     { font-size: 12px; }
+.text-center { text-align: center; }
+.lead        { font-size: 17px; line-height: 1.6; color: var(--muted); }
+
+
+/* ==========================================================================
+   4. UTILITIES  (small classes reused on every page)
+   ========================================================================== */
+.row         { display: flex; align-items: center; gap: var(--s3); }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.row-top     { display: flex; align-items: flex-start; gap: var(--s3); }
+.col         { display: flex; flex-direction: column; gap: var(--s3); }
+.wrap        { flex-wrap: wrap; }
+.grow        { flex: 1; min-width: 0; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s5); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s5); }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4); }
+
+.mt-2 { margin-top: var(--s2); } .mt-3 { margin-top: var(--s3); }
+.mt-4 { margin-top: var(--s4); } .mt-5 { margin-top: var(--s5); }
+.mt-6 { margin-top: var(--s6); } .mt-7 { margin-top: var(--s7); }
+.mb-4 { margin-bottom: var(--s4); } .mb-5 { margin-bottom: var(--s5); }
+
+.divider { height: 1px; background: var(--line); border: 0; margin: var(--s5) 0; }
+
+
+/* ==========================================================================
+   ★ 5. LIQUID GLASS  (Apple-style translucent material)
+   --------------------------------------------------------------------------
+   Real glass needs FOUR things stacked together. Each numbered layer below
+   maps to one line of the box-shadow / background:
+
+     1. BLUR      backdrop-filter blurs + over-saturates whatever is behind,
+                  so the button looks like frosted glass sitting ON the page.
+     2. BODY      a top-to-bottom white gradient = the thickness of the glass.
+     3. SPECULAR  a bright 1px inset line on the TOP edge = light catching
+                  the rim. This single line is what sells the effect.
+     4. LIFT      a soft outer shadow so the glass floats above the surface.
+
+   The "liquid" part: GlassButton.jsx writes the mouse position into
+   --gx / --gy, and ::after paints a soft highlight that follows the cursor.
+
+   IMPORTANT: glass only looks like glass when something colourful is BEHIND
+   it. That is why the auth screen has the blurred colour blobs.
+   ========================================================================== */
+
+.glass {
+  position: relative;
+  isolation: isolate;                 /* keeps ::before/::after contained */
+  overflow: hidden;
+
+  /* 1. BLUR the background */
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+
+  /* 2. BODY of the glass */
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.08) 100%);
+  border: 1px solid rgba(255,255,255,.30);
+
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.55),      /* 3. SPECULAR top rim   */
+    inset 0 -1px 0 0 rgba(255,255,255,.10),     /*    faint bottom rim   */
+    inset 0 0 22px 0 rgba(255,255,255,.07),     /*    inner glow         */
+    0 8px 26px rgba(0,0,0,.20);                 /* 4. LIFT               */
+}
+
+/* The cursor-following specular highlight — the "liquid" bit. */
+.glass::after {
+  content: '';
+  position: absolute; inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    140px 90px at var(--gx, 50%) var(--gy, 0%),
+    rgba(255,255,255,.42),
+    rgba(255,255,255,0) 68%
+  );
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.glass:hover::after { opacity: 1; }
+
+/* Browsers with no backdrop-filter (older Firefox) get a solid fallback
+   so the button is still readable instead of invisible. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(255,255,255,.20); }
+}
+
+
+/* ---------- The glass BUTTON ---------- */
+.gbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  padding: 13px 26px;
+  border-radius: var(--r-full);
+  font-size: 14.5px; font-weight: 600; letter-spacing: .01em;
+  color: #fff;
+  transition: transform .18s cubic-bezier(.34,1.56,.64,1),  /* springy */
+              box-shadow .25s ease,
+              background .25s ease;
+  will-change: transform;
+}
+.gbtn:hover  { transform: translateY(-1px) scale(1.015); }
+.gbtn:active { transform: scale(.965); }                    /* Apple "squish" */
+.gbtn:focus-visible { outline: 2px solid rgba(255,255,255,.75); outline-offset: 3px; }
+.gbtn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* --- variant: PRIMARY, tinted with the brand crimson ---
+   The red lives UNDER the glass, so the glass still blurs the page behind. */
+.gbtn--primary {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,.04) 55%),
+    linear-gradient(180deg, var(--red) 0%, var(--red-dark) 100%);
+  border-color: rgba(255,255,255,.28);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.50),
+    inset 0 -2px 6px 0 rgba(0,0,0,.20),
+    0 6px 20px rgba(192,54,43,.42);
+}
+.gbtn--primary:hover { box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.60),
+    inset 0 -2px 6px 0 rgba(0,0,0,.18),
+    0 10px 28px rgba(192,54,43,.52); }
+
+/* --- variant: CLEAR, plain glass. Use on dark / colourful backgrounds. --- */
+.gbtn--clear { color: #fff; }
+
+/* --- variant: LIGHT, glass sitting on the pale dashboard background --- */
+.gbtn--light {
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.55) 100%);
+  border-color: rgba(255,255,255,.9);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.95),
+    0 2px 10px rgba(23,18,15,.10);
+}
+.gbtn--light:hover { box-shadow: inset 0 1px 0 0 #fff, 0 6px 18px rgba(23,18,15,.14); }
+.gbtn--light::after { background: radial-gradient(140px 90px at var(--gx,50%) var(--gy,0%),
+                       rgba(255,255,255,.9), rgba(255,255,255,0) 68%); }
+
+/* --- variant: DARK glass, for the light dashboard when you need contrast --- */
+.gbtn--dark {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(70,58,50,.92) 0%, rgba(23,18,15,.95) 100%);
+  border-color: rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 0 0 rgba(255,255,255,.22), 0 6px 20px rgba(23,18,15,.28);
+}
+
+/* --- sizes --- */
+.gbtn--sm    { padding: 8px 16px;  font-size: 13px; }
+.gbtn--lg    { padding: 16px 34px; font-size: 15.5px; }
+.gbtn--block { width: 100%; }
+
+
+/* ---------- Glass CARD (the login/signup form panel) ---------- */
+.glass-card {
+  border-radius: 28px;
+  padding: var(--s6);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  background: linear-gradient(155deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.06) 100%);
+  border: 1px solid rgba(255,255,255,.20);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,.35),
+    inset 0 -1px 0 0 rgba(255,255,255,.06),
+    0 30px 70px rgba(0,0,0,.42);
+  color: #fff;
+}
+
+
+/* ---------- The colourful background the glass refracts ----------
+   Three big blurred blobs that drift slowly. Without these, glass on a flat
+   colour looks like a plain translucent rectangle. */
+.mesh { position: relative; background: var(--ink); overflow: hidden; }
+.mesh::before, .mesh::after,
+.mesh > .mesh-blob {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+.mesh::before {                                   /* crimson blob */
+  width: 620px; height: 620px; top: -180px; left: -140px;
+  background: rgba(192,54,43,.60);
+  animation: drift1 18s ease-in-out infinite alternate;
+}
+.mesh::after {                                    /* amber blob */
+  width: 520px; height: 520px; bottom: -280px; right: -180px;
+  background: rgba(212,167,44,.20);
+  animation: drift2 22s ease-in-out infinite alternate;
+}
+.mesh > .mesh-blob {                              /* deep green blob */
+  width: 460px; height: 460px; top: 52%; left: 16%;
+  background: rgba(47,125,92,.26);
+  animation: drift3 26s ease-in-out infinite alternate;
+}
+
+/* Inside a dashboard hero card the palette is tighter and warmer — no green,
+   otherwise the glass buttons sitting on it turn olive. */
+.hero-card.mesh::before   { background: rgba(192,54,43,.68); }
+.hero-card.mesh::after    { background: rgba(180,85,47,.30); }
+.hero-card.mesh > .mesh-blob { background: rgba(23,18,15,.60); }
+.mesh > * { position: relative; z-index: 1; }     /* content sits above blobs */
+
+@keyframes drift1 { to { transform: translate(90px, 70px)  scale(1.12); } }
+@keyframes drift2 { to { transform: translate(-80px, -60px) scale(1.18); } }
+@keyframes drift3 { to { transform: translate(-110px, 60px) scale(.88); } }
+
+/* Respect users who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .mesh::before, .mesh::after, .mesh > .mesh-blob { animation: none; }
+  .gbtn, .gbtn:hover, .gbtn:active { transition: none; transform: none; }
+}
+
+
+/* ==========================================================================
+   6. LAYOUT — the dashboard shell
+   ========================================================================== */
+
+/* Wordmark: REWEAVE | TEXTILE WASTE UPCYCLING NETWORK */
+.brand      { display: flex; align-items: center; gap: var(--s4); }
+.brand-name { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: .01em; }
+.brand-rule { width: 1px; height: 32px; background: var(--line); }
+.brand-tag  { font-size: 10px; font-weight: 600; letter-spacing: .17em; text-transform: uppercase;
+              color: var(--muted); max-width: 170px; line-height: 1.5; }
+
+.dash { display: flex; min-height: 100vh; }
+
+/* ---- sidebar ---- */
+.sidebar {
+  width: 246px; flex-shrink: 0;
+  background: var(--ink); color: #fff;
+  padding: var(--s5) var(--s4);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh;
+}
+.sidebar .brand-name { color: #fff; font-size: 21px; }
+.sidebar .brand-rule { background: var(--line-dark); }
+.sidebar .brand-tag  { color: #6B6058; }
+
+.sidebar-group { margin-top: var(--s6); }
+.sidebar-group > .micro { color: #6B6058; padding-left: var(--s3); margin-bottom: var(--s2); display: block; }
+.sidebar-nav  { display: flex; flex-direction: column; gap: 2px; }
+.sidebar-link {
+  display: flex; align-items: center; gap: var(--s3);
+  padding: 10px var(--s3); border-radius: var(--r-sm);
+  color: var(--muted-dark); font-size: 14px; font-weight: 500;
+  transition: background .15s ease, color .15s ease;
+}
+.sidebar-link:hover  { background: var(--ink-2); color: #fff; }
+.sidebar-link.active {
+  color: #fff;
+  /* the active item is a small piece of glass too */
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+  border: 1px solid rgba(255,255,255,.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30);
+}
+.sidebar-icon { width: 20px; text-align: center; font-size: 15px; flex-shrink: 0; }
+
+.sidebar-user { margin-top: auto; padding-top: var(--s4); border-top: 1px solid var(--line-dark); }
+
+/* ---- main column ---- */
+.dash-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* the topbar is FROSTED GLASS over the scrolling content */
+.topbar {
+  height: 74px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+  padding: 0 var(--s6);
+  position: sticky; top: 0; z-index: 40;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  background: rgba(244,240,234,.72);
+  border-bottom: 1px solid rgba(226,218,208,.85);
+}
+
+.dash-content { padding: var(--s6); flex: 1; }
+
+.page-head { margin-bottom: var(--s5); display: flex; align-items: flex-end;
+             justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+.page-head h2 { margin: var(--s2) 0 6px; }
+
+/* Search box in the topbar */
+.searchbar {
+  display: flex; align-items: center; gap: var(--s2);
+  background: var(--white); border: 1px solid var(--line);
+  border-radius: var(--r-full); padding: 9px var(--s4);
+  width: min(360px, 40vw);
+}
+.searchbar input { border: none; outline: none; background: none; width: 100%; font-size: 14px; }
+
+
+/* ==========================================================================
+   7. COMPONENTS
+   ========================================================================== */
+
+/* ---------- plain (non-glass) button, for quiet secondary actions ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  padding: 10px 18px; border-radius: var(--r-full);
+  border: 1px solid var(--line); background: var(--white); color: var(--text);
+  font-size: 13.5px; font-weight: 600;
+  transition: border-color .15s ease, background .15s ease;
+}
+.btn:hover { border-color: var(--muted); }
+.btn--sm   { padding: 7px 14px; font-size: 12.5px; }
+.btn--link { background: none; border: none; padding: 0; color: var(--red); font-weight: 600; }
+
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--s5);
+}
+.card--pad-sm { padding: var(--s4); }
+.card--flush  { padding: 0; overflow: hidden; }
+.card-head    { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--line);
+                display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.card-body    { padding: var(--s5); }
+.card-title   { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+
+/* The two-column body of each dashboard: main column + narrow side column.
+   Kept as a class (not an inline style) so the media query can collapse it. */
+.dash-split {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: var(--s5);
+  align-items: start;
+}
+
+/* The dark "hero" strip at the top of each dashboard — glass lives on this */
+.hero-card {
+  border-radius: var(--r-lg);
+  padding: var(--s6);
+  color: #fff;
+  margin-bottom: var(--s5);
+}
+.hero-card h3 { color: #fff; max-width: 22ch; }
+
+
+/* ---------- Stat tile ---------- */
+.stat       { display: flex; flex-direction: column; gap: var(--s2); }
+.stat-top   { display: flex; align-items: flex-start; justify-content: space-between; }
+.stat-icon  { width: 36px; height: 36px; border-radius: var(--r-sm); display: grid; place-items: center;
+              font-size: 17px; background: var(--paper); }
+.stat-value { font-family: var(--font-display); font-size: 32px; font-weight: 800;
+              letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 12.5px; color: var(--muted); }
+.stat-delta { font-size: 12px; font-weight: 600; color: var(--ok); }
+.stat-delta--down { color: var(--bad); }
+
+
+/* ---------- Badge ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: var(--r-full);
+  font-size: 11.5px; font-weight: 600; letter-spacing: .04em;
+  background: var(--paper); color: var(--muted); white-space: nowrap;
+}
+.badge--ok   { background: var(--ok-soft);   color: var(--ok); }
+.badge--warn { background: var(--warn-soft); color: var(--warn); }
+.badge--bad  { background: var(--bad-soft);  color: var(--bad); }
+.badge--dark { background: var(--ink); color: #fff; }
+.badge--dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+
+/* ---------- Listing card (one fabric lot) ---------- */
+.listing {
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md);
+  overflow: hidden; display: flex; flex-direction: column;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.listing:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+/* `swatch` colour stands in for the real uploaded photo */
+.listing-thumb { height: 130px; position: relative; }
+.listing-thumb-tag { position: absolute; top: var(--s3); left: var(--s3); }
+.listing-body  { padding: var(--s4); display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.listing-title { font-family: var(--font-display); font-weight: 700; font-size: 15.5px; letter-spacing: -.01em; }
+.listing-meta  { font-size: 12.5px; color: var(--muted); display: flex; gap: var(--s3); flex-wrap: wrap; }
+.listing-foot  { border-top: 1px solid var(--line); padding: var(--s3) var(--s4);
+                 display: flex; align-items: center; justify-content: space-between; }
+.listing-price { font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -.02em; }
+
+
+/* ---------- Forms ---------- */
+.field { display: flex; flex-direction: column; gap: 7px; margin-bottom: var(--s4); }
+.label { font-size: 10.5px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+
+.input, .select, .textarea {
+  width: 100%; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--white); color: var(--text);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:focus, .select:focus, .textarea:focus {
+  outline: none; border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(192,54,43,.14);
+}
+.input--error, .select--error { border-color: var(--bad); background: #FFFBFB; }
+.hint  { font-size: 12px; color: var(--muted); }
+.error { font-size: 12px; color: var(--bad); font-weight: 500; }
+
+/* ---- the SAME fields, restyled for the dark glass auth card ---- */
+.glass-card .label { color: rgba(255,255,255,.65); }
+.glass-card .input, .glass-card .select {
+  background: rgba(255,255,255,.10);
+  border-color: rgba(255,255,255,.20);
+  color: #fff;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.glass-card .input::placeholder { color: rgba(255,255,255,.42); }
+.glass-card .input:focus, .glass-card .select:focus {
+  border-color: rgba(255,255,255,.55);
+  background: rgba(255,255,255,.16);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.12);
+}
+.glass-card .select option { background: var(--ink); color: #fff; }
+.glass-card .hint  { color: rgba(255,255,255,.55); }
+.glass-card .error { color: #FF9E93; }
+.glass-card h2, .glass-card h3 { color: #fff; }
+
+/* checkbox row */
+.check { display: flex; align-items: flex-start; gap: var(--s3); cursor: pointer; font-size: 13.5px; }
+.check input { margin-top: 3px; accent-color: var(--red); width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Big selectable card — used to pick Seller vs Buyer on signup */
+.choice {
+  border: 1px solid rgba(255,255,255,.18); border-radius: var(--r-md);
+  padding: var(--s4); cursor: pointer; text-align: left; width: 100%;
+  background: rgba(255,255,255,.07); color: #fff;
+  display: flex; gap: var(--s3); align-items: flex-start;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.choice:hover { background: rgba(255,255,255,.12); transform: translateY(-1px); }
+.choice.selected {
+  border-color: rgba(255,255,255,.55);
+  background: linear-gradient(180deg, rgba(192,54,43,.55), rgba(142,36,28,.45));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 20px rgba(192,54,43,.30);
+}
+.choice-icon { font-size: 20px; line-height: 1.2; }
+
+
+/* ---------- Tabs ---------- */
+.tabs { display: flex; gap: var(--s5); border-bottom: 1px solid var(--line); margin-bottom: var(--s5); }
+.tab  { padding: 0 0 12px; background: none; border: none; border-bottom: 2px solid transparent;
+        color: var(--muted); font-size: 14px; font-weight: 600; margin-bottom: -1px; }
+.tab.active { color: var(--text); border-bottom-color: var(--red); }
+
+
+/* ---------- Table ---------- */
+.table-scroll { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th {
+  text-align: left; padding: 12px var(--s4); white-space: nowrap;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid var(--line); background: var(--paper);
+}
+.table td { padding: 14px var(--s4); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table tbody tr:last-child td { border-bottom: none; }
+.table tbody tr:hover { background: #FCFAF7; }
+
+
+/* ---------- Progress bar ---------- */
+.progress      { height: 7px; background: var(--line); border-radius: var(--r-full); overflow: hidden; }
+.progress-fill { height: 100%; background: var(--red); border-radius: var(--r-full); transition: width .5s ease; }
+.progress-fill--ok { background: var(--ok); }
+
+
+/* ---------- Avatar ---------- */
+.avatar { width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+          background: var(--red); color: #fff; display: grid; place-items: center;
+          font-family: var(--font-display); font-weight: 700; font-size: 14px; }
+.avatar--sm { width: 30px; height: 30px; font-size: 12px; }
+.avatar--dark { background: var(--ink-3); }
+
+
+/* ---------- Empty state ---------- */
+.empty { text-align: center; padding: var(--s7) var(--s4); color: var(--muted); }
+.empty-icon { font-size: 36px; margin-bottom: var(--s3); opacity: .5; }
+
+
+/* ---------- Bar chart (plain divs — no chart library) ---------- */
+.chart     { display: flex; align-items: flex-end; gap: var(--s3); height: 150px; }
+.chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s2);
+             justify-content: flex-end; height: 100%; }
+.chart-bar { width: 100%; background: var(--line); border-radius: 5px 5px 0 0;
+             transition: height .5s ease; min-height: 4px; }
+.chart-bar--strong { background: var(--red); }
+
+
+/* ==========================================================================
+   8. AUTH SCREENS (login + signup)
+   ========================================================================== */
+.auth {
+  min-height: 100vh;
+  display: grid; grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--s7);
+  padding: var(--s7) 6vw;
+  color: #fff;
+}
+/* left column: brand + headline + proof numbers */
+.auth-pitch h1 { color: #fff; max-width: 12ch; margin-top: var(--s5); }
+.auth-pitch p  { color: rgba(255,255,255,.72); font-size: 17px; max-width: 44ch; margin-top: var(--s4); }
+
+.auth-proof { display: flex; gap: var(--s7); margin-top: var(--s7);
+              padding-top: var(--s5); border-top: 1px solid rgba(255,255,255,.16); flex-wrap: wrap; }
+.auth-proof-value { font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing: -.03em; }
+.auth-proof-label { font-size: 10.5px; font-weight: 600; letter-spacing: .16em;
+                    text-transform: uppercase; color: rgba(255,255,255,.55); margin-top: 4px; }
+
+/* right column: the glass form */
+.auth-form { width: min(430px, 100%); margin-left: auto; }
+
+/* the small "use a demo account" helper under the login form */
+.demo-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: 10px var(--s4); border-radius: var(--r-sm);
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+  font-size: 12.5px; width: 100%; color: #fff; text-align: left;
+}
+.demo-chip:hover { background: rgba(255,255,255,.14); }
+
+
+/* ==========================================================================
+   9. RESPONSIVE
+   ========================================================================== */
+@media (max-width: 1000px) {
+  .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+
+  /* auth becomes one column — the pitch stacks above the form */
+  .auth { grid-template-columns: 1fr; padding: var(--s6) 6vw; gap: var(--s6); }
+  .auth-form { margin-left: 0; width: 100%; }
+  .auth-proof { gap: var(--s5); }
+
+  /* sidebar collapses to icons only */
+  .sidebar { width: 72px; padding: var(--s4) var(--s2); align-items: center; }
+  .sidebar .brand-name, .sidebar .brand-rule, .sidebar .brand-tag,
+  .sidebar .label-text, .sidebar-group > .micro, .sidebar-user .user-text { display: none; }
+  .sidebar-link { justify-content: center; padding: 10px 0; width: 44px; }
+  .sidebar-nav  { align-items: center; }
+}
+
+@media (max-width: 1000px) {
+  .dash-split { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 660px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .dash-content, .topbar { padding: var(--s4); }
+  .searchbar { display: none; }
+  .auth-pitch h1 { font-size: 40px; }
+  .glass-card { padding: var(--s5); border-radius: 22px; }
+}
