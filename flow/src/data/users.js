@@ -1,15 +1,4 @@
-/* ==========================================================================
-   users.js  —  DEMO ACCOUNTS you can log in with
-   --------------------------------------------------------------------------
-   Two roles exist in the whole product:
 
-     role: 'factory'  -> the small garment unit that HAS leftover fabric.
-                         They photograph scrap and post listings.
-     role: 'buyer'    -> bag makers, toy makers, artisans, students.
-                         They search, buy and get it delivered.
-
-   Delete this file once the FastAPI /auth endpoints are live.
-   ========================================================================== */
 
 export const DEMO_ACCOUNTS = [
   {
