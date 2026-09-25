@@ -1,14 +1,3 @@
-/* ==========================================================================
-   BarChart.jsx  —  A TINY CHART MADE OF PLAIN DIVS
-   --------------------------------------------------------------------------
-   No chart library needed. Each bar is a <div> whose HEIGHT is a percentage
-   of the biggest value in the list.
-
-     <BarChart data={[{ label: 'Apr', value: 120 }, ...]} suffix=" kg" />
-
-   The last bar is highlighted red so "this month" stands out.
-   ========================================================================== */
-
 export default function BarChart({ data, suffix = '' }) {
   // the tallest bar becomes 100%; every other bar is measured against it
   const max = Math.max(...data.map((d) => d.value)) || 1

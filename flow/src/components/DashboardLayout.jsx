@@ -1,21 +1,3 @@
-/* ==========================================================================
-   DashboardLayout.jsx  —  THE FRAME AROUND BOTH DASHBOARDS
-   --------------------------------------------------------------------------
-   Both the seller and the buyer see the same 3-part frame:
-
-        +----------+--------------------------------+
-        | SIDEBAR  |  TOPBAR (frosted glass)        |
-        |  (dark)  |--------------------------------|
-        |          |  <Outlet /> = the actual page  |
-        +----------+--------------------------------+
-
-   <Outlet /> is a react-router placeholder. App.jsx decides what goes in it:
-     /seller -> SellerDashboard.jsx
-     /buyer  -> BuyerDashboard.jsx
-
-   The menu changes with the role — see NAV below.
-   ========================================================================== */
-
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import GlassButton from './GlassButton.jsx'

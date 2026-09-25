@@ -1,31 +1,3 @@
-/* ==========================================================================
-   GlassButton.jsx  —  THE APPLE-STYLE "LIQUID GLASS" BUTTON
-   --------------------------------------------------------------------------
-   The glass LOOK is 100% CSS (see section 5 of global.css).
-   This component adds the one thing CSS cannot do on its own:
-
-        the bright highlight that FOLLOWS YOUR CURSOR.
-
-   How it works:
-     1. onMouseMove we measure where the cursor is inside the button
-     2. we write that as a percentage into two CSS variables --gx / --gy
-     3. the .glass::after rule paints a soft radial highlight at (--gx, --gy)
-
-   That is the whole trick. Everything else is styling.
-
-   USAGE
-     <GlassButton>Clear glass</GlassButton>
-     <GlassButton variant="primary" size="lg" block>Log in</GlassButton>
-     <GlassButton variant="light" onClick={...}>Export</GlassButton>
-     <GlassButton as="link" to="/signup">Create account</GlassButton>
-
-   PROPS
-     variant : 'primary' | 'clear' | 'light' | 'dark'   (default 'clear')
-     size    : 'sm' | 'md' | 'lg'                        (default 'md')
-     block   : true -> full width
-     as      : 'button' (default) | 'link'  -> renders a react-router <Link>
-   ========================================================================== */
-
 import { Link } from 'react-router-dom'
 
 export default function GlassButton({
