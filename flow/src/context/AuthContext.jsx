@@ -1,21 +1,3 @@
-/* ==========================================================================
-   AuthContext.jsx  —  WHO IS LOGGED IN  (Module 1: Login)
-   --------------------------------------------------------------------------
-   "Context" in React = a box of data that ANY component can open, without
-   passing props down through every level.
-
-   This box holds:
-     user      -> the logged-in person (or null)
-     login()   -> check email+password against our demo accounts
-     signup()  -> create a new account
-     logout()  -> clear everything
-
-   FRONTEND ONLY: there is no server yet, so we save the user in
-   localStorage (the browser's little storage drawer). When you connect the
-   FastAPI backend, replace the bodies of login/signup with an axios call and
-   store the JWT token instead — nothing else in the app has to change.
-   ========================================================================== */
-
 import { createContext, useContext, useState, useEffect } from 'react'
 import { DEMO_ACCOUNTS } from '../data/users.js'
 
