@@ -1,16 +1,3 @@
-/* ==========================================================================
-   SellerDashboard.jsx  —  THE GARMENT UNIT'S DASHBOARD
-   --------------------------------------------------------------------------
-   This is the side that UPLOADS. Reading down the page:
-
-     1. HERO      dark glass strip with the big "Post scrap" call to action
-     2. STATS     4 KPI tiles: waste saved, earned, live listings, AI kept
-     3. LEFT      the fabric posted per month chart + my recent listings
-     4. RIGHT     money summary, orders to pack, activity feed
-
-   All numbers come from src/data/dashboard.js and src/data/listings.js.
-   ========================================================================== */
-
 import { useAuth } from '../context/AuthContext.jsx'
 import { SELLER_SUMMARY, SELLER_CHART, SELLER_ACTIVITY } from '../data/dashboard.js'
 import { LISTINGS } from '../data/listings.js'

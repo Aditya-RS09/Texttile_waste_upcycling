@@ -1,21 +1,3 @@
-/* ==========================================================================
-   Login.jsx  —  THE LOGIN SCREEN   (Module 1: Login)
-   --------------------------------------------------------------------------
-   Layout:
-        LEFT   the pitch — brand, headline, the three proof numbers
-        RIGHT  a LIQUID GLASS card holding the form
-
-   The whole page is a .mesh: a dark background with 3 big blurred colour
-   blobs drifting behind everything. Those blobs are what the glass refracts —
-   without them the "glass" would look like a plain grey box.
-
-   Form logic in 4 steps:
-     1. `form`   state holds what is typed
-     2. `errors` state holds validation messages
-     3. validate() checks the fields and fills `errors`
-     4. on submit -> login() from AuthContext -> navigate to the right dashboard
-   ========================================================================== */
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'

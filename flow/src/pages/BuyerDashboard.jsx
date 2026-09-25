@@ -1,18 +1,3 @@
-/* ==========================================================================
-   BuyerDashboard.jsx  —  THE BUYER'S DASHBOARD
-   --------------------------------------------------------------------------
-   This is the side that BUYS (bag makers, toy makers, artisans, students).
-
-     1. HERO      dark glass strip -> "Browse fabric" call to action
-     2. STATS     4 KPI tiles: bought, spent, active orders, saved lots
-     3. LEFT      matched-for-you lots + my orders table
-     4. RIGHT     what I buy chart, my impact, activity feed
-
-   Notice this page reuses the SAME components as the seller dashboard
-   (StatCard, ListingCard, BarChart, Badge, GlassButton) — only the data and
-   the wording change. That is the point of splitting components out.
-   ========================================================================== */
-
 import { useAuth } from '../context/AuthContext.jsx'
 import { BUYER_SUMMARY, BUYER_CHART, BUYER_ACTIVITY } from '../data/dashboard.js'
 import { LISTINGS } from '../data/listings.js'

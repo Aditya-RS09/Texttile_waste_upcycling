@@ -1,16 +1,3 @@
-/* ==========================================================================
-   Signup.jsx  —  THE SIGN-UP SCREEN   (Module 1: Login)
-   --------------------------------------------------------------------------
-   Same glass layout as Login, but the form runs in TWO STEPS so it never
-   feels long:
-
-     STEP 1  "Who are you?"   -> pick Garment unit (seller) or Buyer
-     STEP 2  "Your details"   -> name, email, city, phone, password
-
-   `step` state decides which half is on screen. That is the whole mechanic.
-   The role picked in step 1 also changes the wording in step 2.
-   ========================================================================== */
-
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
