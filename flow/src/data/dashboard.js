@@ -1,4 +1,3 @@
-
 export const SELLER_SUMMARY = {
   wasteSavedKg: 486,          // kg diverted from landfill by this unit
   earnedRupees: 92450,        // total money received
