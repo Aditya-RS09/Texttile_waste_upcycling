@@ -1,16 +1,3 @@
-/* ==========================================================================
-   listings.js  —  FAKE FABRIC LOTS  (Module 2: Listings)
-   --------------------------------------------------------------------------
-   One object here = one scrap lot posted by a factory.
-   The field names match what the AI module returns (see aiMock.js) so when
-   the real API arrives you can drop these objects in unchanged.
-
-   swatch  -> the colour we paint instead of a real photo.
-              Replace `swatch` with `photoUrl` and use <img> when you have
-              real uploads from the Photo Storage bucket.
-   status  -> 'live' | 'reserved' | 'sold' | 'draft'
-   ========================================================================== */
-
 export const LISTINGS = [
   {
     id: 'L-1041',

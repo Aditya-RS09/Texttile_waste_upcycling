@@ -1,17 +1,4 @@
-/* ==========================================================================
-   dashboard.js  —  NUMBERS SHOWN ON THE TWO DASHBOARDS
-   --------------------------------------------------------------------------
-   Everything here is fake data for the frontend demo. When the FastAPI
-   backend is ready these become the response of:
 
-       GET /api/seller/summary
-       GET /api/buyer/summary
-
-   The field names are already what those endpoints should return, so the
-   pages will not need to change.
-   ========================================================================== */
-
-/* ---------- SELLER (the garment unit that uploads scrap) ---------- */
 export const SELLER_SUMMARY = {
   wasteSavedKg: 486,          // kg diverted from landfill by this unit
   earnedRupees: 92450,        // total money received

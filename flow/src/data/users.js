@@ -1,5 +1,3 @@
-
-
 export const DEMO_ACCOUNTS = [
   {
     id: 'u1',

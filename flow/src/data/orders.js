@@ -1,5 +1,3 @@
-
-
 export const ORDERS = [
   {
     id: 'ORD-2291',
