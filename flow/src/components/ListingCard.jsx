@@ -1,15 +1,3 @@
-/* ==========================================================================
-   ListingCard.jsx  —  ONE FABRIC LOT, SHOWN AS A CARD
-   --------------------------------------------------------------------------
-   Used on BOTH dashboards:
-     seller -> "my recent listings"
-     buyer  -> "matched for you"
-
-   The photo is faked with a coloured block (listing.swatch).
-   When your FastAPI backend serves real uploads, swap the div for:
-       <img src={listing.photoUrl} alt={listing.title} className="listing-thumb" />
-   ========================================================================== */
-
 import Badge from './Badge.jsx'
 
 /* status -> badge colour */
