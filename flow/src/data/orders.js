@@ -1,14 +1,4 @@
-/* ==========================================================================
-   orders.js  —  FAKE ORDERS  (Modules 4 & 5: Orders + Payments)
-   --------------------------------------------------------------------------
-   One object = one purchase. The SAME order appears on both dashboards:
-     - the factory sees it under "Orders received"
-     - the buyer sees it under "My orders"
 
-   status flow:  placed -> paid -> picked_up -> in_transit -> delivered
-                 (or 'cancelled' / 'refunded')
-   payment:      Razorpay test mode — 'paid' | 'pending' | 'failed' | 'refunded'
-   ========================================================================== */
 
 export const ORDERS = [
   {
