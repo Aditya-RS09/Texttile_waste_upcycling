@@ -1,0 +1,27 @@
+# Web framework
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9      # file uploads (photo upload endpoint)
+
+# Database
+sqlalchemy>=2.0
+pymysql>=1.1
+cryptography>=42             # needed by PyMySQL for MySQL 8 default auth
+alembic>=1.13
+
+# Settings / validation
+pydantic-settings>=2.3
+email-validator>=2.1
+
+# Auth
+pyjwt>=2.8
+bcrypt>=4.1
+
+# Week 2+: photo processing, AI and payments
+pillow>=10.3
+openai>=1.40
+razorpay>=1.4
+
+# Tests
+pytest>=8.2
+httpx>=0.27
