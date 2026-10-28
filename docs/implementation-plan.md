@@ -20,7 +20,7 @@ Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dr
   - [ ] browse filters, sorts and paginates correctly
   - [ ] uploads of the wrong type or over 5 MB are rejected
   - [ ] saving twice doesn't double-count
-- **Status:** not started
+- **Status:** done, PR open (see `features/2026-10-28-listings-core.md`)
 
 ## Phase 2: AI describe + pricing
 - **Goal:** one photo + three inputs → a complete draft, even with no API key.

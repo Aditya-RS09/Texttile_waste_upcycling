@@ -17,6 +17,19 @@ Failure handling: an unknown email and a wrong password both return 401 "Wrong e
 
 Failure handling: no/invalid/expired token → 401 with `WWW-Authenticate: Bearer`; wrong role → 403.
 
+## Seller posts a lot (API side, Phase 1)
+1. `routers/uploads.py` → `upload_photo()` reads at most 5 MB + 1 byte, then calls `services/storage.py` → `save_photo()`. That validates the header and the decoded format, fixes EXIF rotation, writes a 1024 px JPEG + a 400 px thumbnail, and computes the dominant-colour swatch. It returns `{photoUrl, thumbUrl, swatch}`.
+2. _(Phase 2 inserts `/ai/describe` here.)_
+3. `routers/listings.py` → `create_listing()` checks `is_our_photo()`, converts ₹ to paise (`services/money.py`), stores the lot + primary `ListingPhoto`, and returns `to_listing_out()` (camelCase, `ListingCard` shape).
+
+Failure handling: a bad file → 413/415 with a readable `detail`; a photo URL we didn't issue → 422; a non-seller → 403.
+
+## Buyer browses (API side, Phase 1)
+1. `routers/listings.py` → `browse()` builds one SELECT: `live` only + optional fibre / weightClass / grade filters + one `LIKE` group per search word across title, description, fibre, colour, weave and tags.
+2. `_page()` counts, applies the sort (`ORDER_BY`, ties broken by id), eager-loads seller + photos, marks `isSaved` for buyers, and returns `{items, total, page, pageSize, pages}`.
+
+Failure handling: bad query values (e.g. `pageSize=100`) → 422; not logged in → 401.
+
 ## User logs in (web side, still fake until Phase 6)
 1. `flow/src/pages/Login.jsx` → `handleSubmit()` → `useAuth().login()`.
 2. `flow/src/context/AuthContext.jsx` → `login()` checks `DEMO_ACCOUNTS` in `src/data/users.js`, then `persist()` saves the user to localStorage.

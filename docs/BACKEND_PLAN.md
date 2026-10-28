@@ -48,14 +48,14 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 - [ ] profile score (0–100) computed from filled fields → `profileScore`
 
 ### Listings
-- [ ] `POST /api/uploads/photo` → `{photoUrl}`: check type/size (≤ 5 MB), re-encode with Pillow, save via a `storage.save()` interface (local `uploads/` in dev, Cloudinary/S3 in prod)
+- [x] `POST /api/uploads/photo` → `{photoUrl}`: check type/size (≤ 5 MB), re-encode with Pillow, save via a `storage.save()` interface (local `uploads/` in dev, Cloudinary/S3 in prod)
 - [ ] `POST /api/ai/describe` → AI draft (see §4.5)
-- [ ] `POST /api/listings`: publish a draft; set `ai_kept`; notify matching buyers
-- [ ] `GET /api/listings?fibre=&weightClass=&grade=&sort=&q=&page=`: browse (`live` only)
-- [ ] `GET /api/listings/{id}`: detail, `views += 1`
-- [ ] `PATCH /api/listings/{id}`, `DELETE /api/listings/{id}` (→ `withdrawn`): owner only
-- [ ] `GET /api/listings/mine` (seller), `GET /api/listings/matched` (buyer)
-- [ ] `POST|DELETE /api/listings/{id}/save`, `GET /api/saved`
+- [x] `POST /api/listings`: publish a draft (`ai_kept` and buyer notifications come in Phases 2 and 5)
+- [x] `GET /api/listings?fibre=&weightClass=&grade=&sort=&q=&page=`: browse (`live` only)
+- [x] `GET /api/listings/{id}`: detail, `views += 1`
+- [x] `PATCH /api/listings/{id}`, `DELETE /api/listings/{id}` (→ `withdrawn`): owner only
+- [x] `GET /api/listings/mine` (seller); [ ] `GET /api/listings/matched` (buyer, Phase 5)
+- [x] `POST|DELETE /api/listings/{id}/save`, `GET /api/saved`
 
 ### Orders / payments
 - [ ] `POST /api/orders {listingId}`: reserve the lot, compute the amount **server-side**, create the Razorpay order → `{orderId, razorpayOrderId, amount, keyId}`

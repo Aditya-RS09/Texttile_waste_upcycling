@@ -3,7 +3,7 @@
 The API for PRJ_53, *Textile Waste Upcycling Network for Small Garment Units*.
 The React app (`../flow`) and the Flutter app both talk to this. The full feature checklist is in [`../docs/BACKEND_PLAN.md`](../docs/BACKEND_PLAN.md).
 
-**Status:** scaffold + auth done. All tables exist; listings, AI, orders, Razorpay, logistics, impact and dashboards are next.
+**Status:** auth, photo upload and listings (browse, CRUD, saves) are done. AI, orders, Razorpay, logistics, impact and dashboards are next (see `docs/implementation-plan.md`).
 
 ## Run it
 
@@ -57,7 +57,10 @@ app/
                      payments, order_events, impact_records, notifications, reference_prices
   schemas/           Pydantic request/response models (camelCase JSON)
   routers/auth.py    POST /api/auth/signup, POST /api/auth/login, GET /api/auth/me
+  routers/uploads.py POST /api/uploads/photo (seller; resize + thumbnail + swatch)
+  routers/listings.py browse / mine / detail / create / edit / withdraw, save + /api/saved
   services/money.py  rupees <-> paise, order amount / 5% fee / payout
+  services/storage.py where photos live (local uploads/ now; swap for Cloudinary later)
 alembic/             migrations (0001 = initial schema)
 scripts/seed.py      demo data, ported from flow/src/data/*.js
 tests/
