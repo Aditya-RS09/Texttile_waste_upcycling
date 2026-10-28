@@ -58,10 +58,10 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 - [x] `POST|DELETE /api/listings/{id}/save`, `GET /api/saved`
 
 ### Orders / payments
-- [ ] `POST /api/orders {listingId}`: reserve the lot, compute the amount **server-side**, create the Razorpay order → `{orderId, razorpayOrderId, amount, keyId}`
-- [ ] `POST /api/payments/verify`: check the signature, then mark the order paid
-- [ ] `POST /api/payments/webhook`: Razorpay webhook (source of truth, idempotent)
-- [ ] `GET /api/orders`: the caller's orders (as buyer or as seller)
+- [x] `POST /api/orders {listingId}`: reserve the lot, compute the amount **server-side**, create the Razorpay order → `{orderId, razorpayOrderId, amount, keyId}`
+- [x] `POST /api/payments/verify`: check the signature, then mark the order paid
+- [x] `POST /api/payments/webhook`: Razorpay webhook (source of truth, idempotent)
+- [x] `GET /api/orders`: the caller's orders (as buyer or as seller)
 - [ ] `PATCH /api/orders/{id}/status`: state machine
 - [ ] `POST /api/seller/withdraw`: simulated settlement (`payout_status → settled`)
 

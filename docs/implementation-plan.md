@@ -42,8 +42,8 @@ Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dr
   - [ ] webhook replay changes nothing
   - [ ] the simulate route returns 404 when keys are set
   - [ ] an expired reservation is released
-- **Rollback:** also set `PAYMENTS_MODE=simulated` to disable Razorpay calls.
-- **Status:** not started
+- **Rollback:** also empty `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` to fall back to simulated payments.
+- **Status:** done, PR open (see `features/2026-10-28-orders-payments.md`)
 
 ## Phase 4: Fulfilment, admin, notifications
 - **Goal:** orders move to delivered and everyone hears about it.

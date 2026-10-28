@@ -40,6 +40,7 @@ from app.schemas.listing import (
 )
 from app.services.draft_tokens import kept_unedited, read_draft
 from app.services.money import order_amounts, paise_to_rupees, rupees_to_paise
+from app.services.orders import release_expired_reservations
 from app.services.storage import is_our_photo, thumb_url_for
 
 router = APIRouter(tags=["listings"])
@@ -183,6 +184,7 @@ def browse(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ListingPage:
+    release_expired_reservations(db)  # holds that ran out go back on sale before we read
     stmt = select(Listing).where(Listing.status == ListingStatus.live)
     if fibre:
         stmt = stmt.where(func.lower(Listing.fibre) == fibre.strip().lower())
@@ -206,6 +208,7 @@ def my_listings(
     seller: User = Depends(require_role(UserRole.seller)),
     db: Session = Depends(get_db),
 ) -> ListingPage:
+    release_expired_reservations(db)
     stmt = select(Listing).where(Listing.seller_id == seller.id)
     if status_filter:
         stmt = stmt.where(Listing.status == status_filter)
@@ -232,6 +235,7 @@ def saved_listings(
 def listing_detail(
     listing_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> ListingOut:
+    release_expired_reservations(db)
     listing = _load(db, listing_id)
     is_owner = listing.seller_id == user.id
     if listing.status not in PUBLIC_STATUSES and not is_owner and user.role is not UserRole.admin:

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
 
     platform_fee_percent: int = 5
+    reservation_minutes: int = 15  # how long a lot is held for a buyer who is paying
     upload_dir: str = "uploads"
 
     # Week 2: AI + payments
@@ -34,6 +35,12 @@ class Settings(BaseSettings):
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
     razorpay_webhook_secret: str | None = None
+
+    @property
+    def razorpay_enabled(self) -> bool:
+        """Real Razorpay (test mode) when both keys are set; otherwise simulated payments.
+        Unsetting the keys is also the rollback switch for the payments phase."""
+        return bool(self.razorpay_key_id and self.razorpay_key_secret)
 
     @property
     def cors_origin_list(self) -> list[str]:
