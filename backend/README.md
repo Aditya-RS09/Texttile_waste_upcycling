@@ -3,7 +3,7 @@
 The API for PRJ_53, *Textile Waste Upcycling Network for Small Garment Units*.
 The React app (`../flow`) and the Flutter app both talk to this. The full feature checklist is in [`../docs/BACKEND_PLAN.md`](../docs/BACKEND_PLAN.md).
 
-**Status:** auth, photo upload, listings (browse, CRUD, saves) the AI draft (OpenAI or rule-based fallback), orders + payments (Razorpay test mode, or simulated without keys), fulfilment (pickup → delivered, refunds), notifications and admin verification are done. Impact records and dashboards are next (see `docs/implementation-plan.md`).
+**Status:** auth, photo upload, listings (browse, CRUD, saves) the AI draft (OpenAI or rule-based fallback), orders + payments (Razorpay test mode, or simulated without keys), fulfilment (pickup → delivered, refunds), notifications, admin verification, impact records, dashboards, matching, profile, withdraw and the CSV report are done. **The backend plan (Phases 1–5) is complete**; next are the web screens (Phases 6–10) (see `docs/implementation-plan.md`).
 
 ## Run it
 
@@ -73,7 +73,10 @@ app/
   services/fulfilment.py    move(): pickup / transit / delivered / cancel / refund
   services/notifications.py notify() + ₹ formatting; routers/notifications.py (🔔)
   routers/admin.py   GET /api/admin/units, PATCH /api/admin/users/{id}/verify
-alembic/             migrations (0001 = initial schema, 0002 = fulfilment timestamps + refund id)
+  routers/dashboard.py  /seller/summary|chart|activity|withdraw|report.csv, /buyer/summary|chart|activity, /public/stats
+  routers/users.py   PATCH /api/users/me (profile; profileScore + profileMissing on the user)
+  services/impact.py | dashboard.py | matching.py | profile.py
+alembic/             migrations (0001 initial schema, 0002 fulfilment timestamps + refund id, 0003 match feedback + payout settlement)
 scripts/seed.py      demo data, ported from flow/src/data/*.js
 tests/
 ```

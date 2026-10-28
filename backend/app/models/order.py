@@ -51,6 +51,7 @@ class Order(TimestampMixin, Base):
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
     refunded_at: Mapped[datetime | None] = mapped_column(DateTime)
+    payout_settled_at: Mapped[datetime | None] = mapped_column(DateTime)  # simulated withdraw
 
     listing: Mapped[Listing] = relationship()
     buyer: Mapped[User] = relationship(foreign_keys=[buyer_id])

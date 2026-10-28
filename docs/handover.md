@@ -2,12 +2,12 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** Phase 4 (fulfilment, admin, notifications) is done and its PR is open (stacked on Phase 3 → 2 → 1 → docs). Phase 6 is in PR #4 and still needs its browser checks.
+- **Working on:** Phase 5 (impact, dashboards, matching, money) is done and its PR is open (stacked on Phase 4 → 3 → 2 → 1 → docs). **All backend phases (1–5) are done.** Phase 6 is in PR #4 and still needs its browser checks.
 - **Done:**
   - PR #1 (merged 17 Oct): backend scaffold, all tables, auth, seed, 16 tests, `BACKEND_PLAN.md`, `REVIEW_NOTES.md`
   - PR #2 (open): planning + living docs; implementation plan approved 28 Oct
   - Phase 1 (PR open, branched from PR #2): photo upload + listings browse/CRUD/saves, 38 tests passing
-- **Next step:** Phase 5 (impact records on delivery, dashboards, matching, profile, withdraw, CSV). Also outstanding:
+- **Next step:** the web lane: Phase 6 checks (PR #4), then Phases 7–10 (seller screens, buyer screens, orders/money pages + live dashboards, shell/admin/polish). The Flutter app (Phase 11) can start in parallel. Also outstanding:
   - the playwright-cli checks for PR #4
   - real-key tests for OpenAI and Razorpay (test mode + a public webhook URL)
   - merging the PR stack (#2 → #3 → #5 → Phase 3)
@@ -27,6 +27,16 @@ _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-10-28 (Phase 5) · claude-opus-5-5
+- **What changed:**
+  - impact records on delivery (+ seed back-fill)
+  - seller/buyer summary, chart and activity with real deltas; public stats
+  - matching with reasons + 👍/👎 + publish alerts
+  - profile PATCH + score; simulated withdraw; CSV report
+  - migration 0003; seeded activity history; 21 new tests (131 total)
+- **Why:** "waste saved and money earned are measured automatically", with no fake numbers anywhere.
+- **Left unfinished:** CO₂ / % saved stay `null` until Aditya gives cited factors; the web dashboards are still on fake data until Phase 9.
 
 ### 2026-10-28 (Phase 4) · claude-opus-5-5
 - **What changed:**

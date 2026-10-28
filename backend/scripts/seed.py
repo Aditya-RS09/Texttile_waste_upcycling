@@ -28,6 +28,7 @@ from app.models import (
     Payment,
     PaymentStatus,
     PayoutStatus,
+    Notification,
     QualityGrade,
     ReferencePrice,
     User,
@@ -35,6 +36,8 @@ from app.models import (
     WeightClass,
 )
 from app.services.money import order_amounts, rupees_to_paise
+from app.services.impact import record_impact
+from app.services.notifications import rupees
 from app.services.pricing import DEFAULT_PROFILES, OTHER_PROFILE
 from scripts.seed_data import DEMO_PASSWORD, LISTINGS, ORDERS, USERS
 
@@ -132,6 +135,7 @@ def seed(db: Session) -> None:
         db.add(listing)
         listings[item["id"]] = listing
 
+    orders: list[Order] = []
     for o in ORDERS:
         listing = listings[o["listing"]]
         status = OrderStatus(o["status"])
@@ -164,6 +168,7 @@ def seed(db: Session) -> None:
             updated_at=placed,
         )
         db.add(order)
+        orders.append(order)
 
         for i, step in enumerate(reached):
             when = delivered_at if step is OrderStatus.delivered else placed + timedelta(days=i)
@@ -200,6 +205,33 @@ def seed(db: Session) -> None:
                 source=REFERENCE_SOURCE_TBD,
             )
         )
+    db.flush()
+
+    # every seeded delivery gets its impact record, same as a live delivery would
+    for order in orders:
+        if order.status is OrderStatus.delivered:
+            record_impact(db, order)
+
+    # a short, already-read activity history so the dashboards' feeds aren't empty on day one
+    for order in orders:
+        for event in order.events:
+            for user_id, icon, text, tone in _history_lines(order, event.status):
+                db.add(Notification(user_id=user_id, kind="history", icon=icon, text=text,
+                                    meta=f"{order.listing.title} · {rupees(order.amount_paise)}",
+                                    tone=tone, is_read=True, created_at=event.created_at))
+
+
+def _history_lines(order: Order, status: OrderStatus) -> list[tuple[int, str, str, str]]:
+    code = order.code
+    return {
+        OrderStatus.placed: [(order.seller.id, "🛒", f"New order {code} for {order.listing.code}", "")],
+        OrderStatus.paid: [(order.seller.id, "💰", f"Payment received for {code}", "ok"),
+                           (order.buyer.id, "💳", f"Payment confirmed for {code}", "ok")],
+        OrderStatus.picked_up: [(order.buyer.id, "🚚", f"{code} picked up from {order.seller.name}", "")],
+        OrderStatus.in_transit: [(order.buyer.id, "📦", f"{code} is on its way", "")],
+        OrderStatus.delivered: [(order.buyer.id, "✅", f"{code} delivered", "ok"),
+                                (order.seller.id, "✅", f"{code} delivered", "ok")],
+    }.get(status, [])
 
 
 def main() -> None:

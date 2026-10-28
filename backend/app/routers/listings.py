@@ -24,6 +24,7 @@ from app.models import (
     ListingPhoto,
     ListingStatus,
     QualityGrade,
+    MatchFeedback,
     SavedListing,
     User,
     UserRole,
@@ -35,11 +36,16 @@ from app.schemas.listing import (
     ListingOut,
     ListingPage,
     ListingUpdate,
+    MatchedListingOut,
+    MatchedPage,
+    MatchFeedbackIn,
+    MatchFeedbackOut,
     SaveOut,
     SortOption,
 )
 from app.services.draft_tokens import kept_unedited, read_draft
 from app.services.money import order_amounts, paise_to_rupees, rupees_to_paise
+from app.services import matching
 from app.services.orders import release_expired_reservations
 from app.services.storage import is_our_photo, thumb_url_for
 
@@ -229,6 +235,45 @@ def saved_listings(
     return _page(db, stmt, (SavedListing.created_at.desc(), Listing.id.desc()), page, page_size, buyer)
 
 
+@router.get("/listings/matched", response_model=MatchedPage)
+def matched_for_me(
+    limit: int = Query(12, ge=1, le=48),
+    buyer: User = Depends(require_role(UserRole.buyer)),
+    db: Session = Depends(get_db),
+) -> MatchedPage:
+    """'Matched for you' on the buyer dashboard. Scoring + reasons: services/matching.py."""
+    release_expired_reservations(db)
+    results, fallback = matching.matched_listings(db, buyer, limit)
+    ids = [l.id for l, _, _ in results]
+    saved = _saved_ids(db, buyer, ids)
+    feedback = dict(db.execute(select(MatchFeedback.listing_id, MatchFeedback.useful).where(
+        MatchFeedback.user_id == buyer.id, MatchFeedback.listing_id.in_(ids))).all()) if ids else {}
+    items = [
+        MatchedListingOut(**to_listing_out(l, buyer, saved).model_dump(), match_score=s, match_reasons=r,
+                          my_feedback=feedback.get(l.id))
+        for l, s, r in results
+    ]
+    return MatchedPage(items=items, based_on=buyer.interests or [], fallback=fallback)
+
+
+@router.post("/listings/{listing_id}/match-feedback", response_model=MatchFeedbackOut)
+def rate_match(
+    listing_id: int,
+    body: MatchFeedbackIn,
+    buyer: User = Depends(require_role(UserRole.buyer)),
+    db: Session = Depends(get_db),
+) -> MatchFeedbackOut:
+    """👍 / 👎 on a matched lot; changing your mind overwrites the earlier answer."""
+    _load(db, listing_id)  # 404 for unknown lots
+    row = db.get(MatchFeedback, (buyer.id, listing_id))
+    if row is None:
+        db.add(MatchFeedback(user_id=buyer.id, listing_id=listing_id, useful=body.useful))
+    else:
+        row.useful = body.useful
+    db.commit()
+    return MatchFeedbackOut(useful=body.useful, match_accuracy=matching.match_accuracy(db, buyer)[0])
+
+
 # ---------------------------------------------------------------- one lot
 
 @router.get("/listings/{listing_id}", response_model=ListingOut)
@@ -298,7 +343,11 @@ def create_listing(
     listing.photos.append(ListingPhoto(url=body.photo_url, is_primary=True))
     db.add(listing)
     db.commit()
-    return to_listing_out(_load(db, listing.id), seller)
+    listing = _load(db, listing.id)
+    if listing.status is ListingStatus.live:
+        matching.notify_matching_buyers(db, listing)
+        db.commit()
+    return to_listing_out(listing, seller)
 
 
 # columns that can't be blanked out with an explicit null in a PATCH
@@ -348,6 +397,7 @@ def update_listing(
         rng = changes["price_range"]
         listing.price_min_paise = rupees_to_paise(rng[0]) if rng else None
         listing.price_max_paise = rupees_to_paise(rng[1]) if rng else None
+    went_live = changes.get("status") == "live" and listing.status is ListingStatus.draft
     if "status" in changes:
         listing.status = ListingStatus(changes["status"])
     if "photo_url" in changes:
@@ -358,7 +408,11 @@ def update_listing(
         listing.photos.append(ListingPhoto(url=changes["photo_url"], is_primary=True))
 
     db.commit()
-    return to_listing_out(_load(db, listing.id), seller)
+    listing = _load(db, listing.id)
+    if went_live:
+        matching.notify_matching_buyers(db, listing)
+        db.commit()
+    return to_listing_out(listing, seller)
 
 
 @router.delete("/listings/{listing_id}", response_model=ListingOut)
