@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { homeFor, useAuth } from '../context/AuthContext.jsx'
+import { apiError } from '../api/client.js'
 import GlassButton from '../components/GlassButton.jsx'
+import { useToast } from '../components/Toast.jsx'
 
 /* The two account types, described in the user's own words. */
 const ROLES = [
@@ -28,6 +30,7 @@ const BUSINESS_TYPES = {
 export default function Signup() {
   const { signup } = useAuth()
   const navigate = useNavigate()
+  const toast = useToast()
 
   const [step, setStep] = useState(1)          // 1 = pick role, 2 = fill details
   const [busy, setBusy] = useState(false)
@@ -75,17 +78,20 @@ export default function Signup() {
     return Object.keys(next).length === 0
   }
 
-  function handleSubmit(e) {
+  // POST /api/auth/signup (via AuthContext); the server re-validates everything
+  async function handleSubmit(e) {
     e.preventDefault()
     if (!validate()) return
 
     setBusy(true)
-    setTimeout(() => {
-      const res = signup(form)
+    try {
+      const user = await signup(form)
+      navigate(homeFor(user.role), { replace: true })
+      toast.success(`Welcome to Reweave, ${user.name}!`)
+    } catch (err) {
+      setServerError(apiError(err)) // e.g. "That email is already registered."
       setBusy(false)
-      if (!res.ok) return setServerError(res.message)
-      navigate(res.user.role === 'buyer' ? '/buyer' : '/seller', { replace: true })
-    }, 700)
+    }
   }
 
   return (
@@ -143,15 +149,7 @@ export default function Signup() {
           </div>
 
           {serverError && (
-            <div
-              className="mb-4"
-              style={{
-                background: 'rgba(192,54,43,.28)',
-                border: '1px solid rgba(255,158,147,.4)',
-                borderRadius: 'var(--r-sm)',
-                padding: '10px 14px', fontSize: 13,
-              }}
-            >
+            <div className="auth-notice auth-notice--error mb-4" role="alert">
               {serverError}
             </div>
           )}

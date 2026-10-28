@@ -1,8 +1,11 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useToast } from './Toast.jsx'
 import GlassButton from './GlassButton.jsx'
 
-/* ---------- The two menus. `to: null` = screen not built in this build. ---- */
+/* ---------- One menu per role. `to: null` = screen arrives in a later phase
+   (docs/implementation-plan.md); it shows greyed out on desktop and is hidden
+   in the phone tab bar. ---------- */
 const NAV = {
   seller: [
     { group: 'Main', items: [
@@ -28,21 +31,36 @@ const NAV = {
       { icon: '◈', label: 'Impact',       to: null },
     ]},
   ],
+  admin: [
+    { group: 'Admin', items: [
+      { icon: '▦', label: 'Overview',     to: '/admin' },
+    ]},
+  ],
+}
+
+const ROLE_LABEL = { seller: 'Garment unit', buyer: 'Buyer', admin: 'Admin' }
+const SEARCH_HINT = {
+  seller: 'Search your listings, orders…',
+  buyer: 'Search cotton, denim, canvas…',
+  admin: 'Search units, orders…',
 }
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
-  const menu = NAV[user.role] ?? NAV.seller
+  const menu = NAV[user.role] ?? []
 
   function handleLogout() {
     logout()
     navigate('/login', { replace: true })
+    toast.show("You're logged out.")
   }
 
-  // "Gupta Garments" -> "GG"  (for the round avatar)
-  const initials = user.name
-    .split(' ')
+  // "AT Garments" -> "AG"  (for the round avatar)
+  const initials = (user.name || '?')
+    .split(/\s+/)
+    .filter(Boolean)
     .map((w) => w[0])
     .slice(0, 2)
     .join('')
@@ -50,7 +68,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="dash">
-      {/* ================= SIDEBAR ================= */}
+      {/* ================= SIDEBAR (a bottom tab bar on phones) ================= */}
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-name">REWEAVE</span>
@@ -59,7 +77,7 @@ export default function DashboardLayout() {
         {menu.map((section) => (
           <div className="sidebar-group" key={section.group}>
             <span className="micro">{section.group}</span>
-            <nav className="sidebar-nav">
+            <nav className="sidebar-nav" aria-label={section.group}>
               {section.items.map((item) =>
                 item.to ? (
                   /* NavLink automatically gets class "active" on the current URL */
@@ -67,24 +85,22 @@ export default function DashboardLayout() {
                     key={item.label}
                     to={item.to}
                     end
-                    className={({ isActive }) =>
-                      'sidebar-link' + (isActive ? ' active' : '')
-                    }
+                    className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}
                   >
-                    <span className="sidebar-icon">{item.icon}</span>
+                    <span className="sidebar-icon" aria-hidden="true">{item.icon}</span>
                     <span className="label-text">{item.label}</span>
                   </NavLink>
                 ) : (
-                  /* not built yet — shown, but clearly marked */
+                  /* not built yet — shown on desktop, clearly marked, not focusable */
                   <span
                     key={item.label}
-                    className="sidebar-link"
-                    style={{ opacity: 0.45, cursor: 'default' }}
-                    title="Screen not part of this build"
+                    className="sidebar-link sidebar-link--soon"
+                    aria-disabled="true"
+                    title="Coming in a later update"
                   >
-                    <span className="sidebar-icon">{item.icon}</span>
+                    <span className="sidebar-icon" aria-hidden="true">{item.icon}</span>
                     <span className="label-text grow">{item.label}</span>
-                    <span className="label-text text-xs">soon</span>
+                    <span className="label-text sidebar-soon">soon</span>
                   </span>
                 )
               )}
@@ -95,13 +111,13 @@ export default function DashboardLayout() {
         {/* the little account block pinned to the bottom */}
         <div className="sidebar-user">
           <div className="row">
-            <div className="avatar avatar--sm">{initials}</div>
+            <div className="avatar avatar--sm" aria-hidden="true">{initials}</div>
             <div className="grow user-text" style={{ minWidth: 0 }}>
               <div className="text-sm" style={{ color: '#fff', fontWeight: 600 }}>
                 {user.name}
               </div>
               <div className="text-xs" style={{ color: '#6B6058' }}>
-                {user.role === 'seller' ? 'Garment unit' : 'Buyer'}
+                {ROLE_LABEL[user.role] ?? user.role}
               </div>
             </div>
           </div>
@@ -113,24 +129,19 @@ export default function DashboardLayout() {
         {/* --- frosted-glass topbar --- */}
         <header className="topbar">
           <div className="searchbar">
-            <span className="text-muted">⌕</span>
-            <input
-              placeholder={
-                user.role === 'seller'
-                  ? 'Search your listings, orders…'
-                  : 'Search cotton, denim, canvas…'
-              }
-            />
+            <span className="text-muted" aria-hidden="true">⌕</span>
+            <input aria-label="Search" placeholder={SEARCH_HINT[user.role]} />
           </div>
 
           <div className="row">
-            <GlassButton variant="light" size="sm">
-              🔔 <span>3</span>
+            {/* the notification list arrives with the notifications API (Phase 10) */}
+            <GlassButton variant="light" size="sm" aria-label="Notifications" title="Notifications coming soon" disabled>
+              🔔
             </GlassButton>
             <GlassButton variant="light" size="sm" onClick={handleLogout}>
               Log out
             </GlassButton>
-            <div className="avatar">{initials}</div>
+            <div className="avatar" title={user.name} aria-hidden="true">{initials}</div>
           </div>
         </header>
 

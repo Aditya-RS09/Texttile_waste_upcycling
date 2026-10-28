@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { homeFor, useAuth } from '../context/AuthContext.jsx'
+import { apiError } from '../api/client.js'
 import { DEMO_HINTS } from '../data/users.js'
 import GlassButton from '../components/GlassButton.jsx'
 
 export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  // set by AuthContext when a 401 kicked the user out (expired / invalid token)
+  const sessionExpired = useLocation().state?.expired === true
 
-  // 1. what the user has typed
-  const [form, setForm] = useState({ email: '', password: '' })
+  // 1. what the user has typed. `remember` = "Keep me logged in" (localStorage vs sessionStorage)
+  const [form, setForm] = useState({ email: '', password: '', remember: true })
   // 2. what is wrong with it
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
@@ -18,8 +21,8 @@ export default function Login() {
 
   // one handler updates whichever field was typed in
   function handleChange(e) {
-    const { name, value } = e.target
-    setForm((prev) => ({ ...prev, [name]: value }))
+    const { name, value, type, checked } = e.target
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
     setErrors((prev) => ({ ...prev, [name]: '' }))   // clear that field's error
     setServerError('')
   }
@@ -37,29 +40,25 @@ export default function Login() {
     return Object.keys(next).length === 0
   }
 
-  // 4. submit
-  function handleSubmit(e) {
+  // 4. submit -> POST /api/auth/login (via AuthContext)
+  async function handleSubmit(e) {
     e.preventDefault()               // stop the browser reloading the page
     if (!validate()) return
 
     setBusy(true)
-    // setTimeout fakes the network delay you will get from FastAPI later
-    setTimeout(() => {
-      const res = login(form.email, form.password)
-      setBusy(false)
-
-      if (!res.ok) {
-        setServerError(res.message)
-        return
-      }
+    try {
+      const user = await login(form.email.trim(), form.password, form.remember)
       // send each role to its own dashboard
-      navigate(res.user.role === 'buyer' ? '/buyer' : '/seller', { replace: true })
-    }, 600)
+      navigate(homeFor(user.role), { replace: true })
+    } catch (err) {
+      setServerError(apiError(err))  // e.g. "Wrong email or password."
+      setBusy(false)
+    }
   }
 
   // clicking a demo chip fills the form for you
   function useDemo(hint) {
-    setForm({ email: hint.email, password: hint.password })
+    setForm((prev) => ({ ...prev, email: hint.email, password: hint.password }))
     setErrors({})
     setServerError('')
   }
@@ -115,18 +114,16 @@ export default function Login() {
             Welcome back. Pick up where you left off.
           </p>
 
-          {/* a red strip appears here if the email/password combo is wrong */}
+          {/* shown when a 401 sent the user back here */}
+          {sessionExpired && !serverError && (
+            <div className="auth-notice mt-4" role="status">
+              Your session ended. Please log in again.
+            </div>
+          )}
+
+          {/* a red strip appears here if the server says no (wrong password, offline, ...) */}
           {serverError && (
-            <div
-              className="mt-4"
-              style={{
-                background: 'rgba(192,54,43,.28)',
-                border: '1px solid rgba(255,158,147,.4)',
-                borderRadius: 'var(--r-sm)',
-                padding: '10px 14px',
-                fontSize: 13,
-              }}
-            >
+            <div className="auth-notice auth-notice--error mt-4" role="alert">
               {serverError}
             </div>
           )}
@@ -143,8 +140,10 @@ export default function Login() {
               value={form.email}
               onChange={handleChange}
               autoComplete="email"
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'email-error' : undefined}
             />
-            {errors.email && <span className="error">{errors.email}</span>}
+            {errors.email && <span className="error" id="email-error">{errors.email}</span>}
           </div>
 
           {/* ---- password ---- */}
@@ -156,6 +155,8 @@ export default function Login() {
                 onClick={() => setShowPassword((s) => !s)}
                 className="label"
                 style={{ background: 'none', border: 0, color: 'rgba(255,255,255,.75)' }}
+                aria-controls="password"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
@@ -169,13 +170,17 @@ export default function Login() {
               value={form.password}
               onChange={handleChange}
               autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : undefined}
             />
-            {errors.password && <span className="error">{errors.password}</span>}
+            {errors.password && <span className="error" id="password-error">{errors.password}</span>}
           </div>
 
           <div className="row-between" style={{ marginBottom: 'var(--s5)' }}>
+            {/* ticked = stay logged in after closing the browser (localStorage);
+                unticked = this browser session only (sessionStorage) */}
             <label className="check" style={{ color: 'rgba(255,255,255,.8)' }}>
-              <input type="checkbox" defaultChecked />
+              <input type="checkbox" name="remember" checked={form.remember} onChange={handleChange} />
               Keep me logged in
             </label>
             <span className="text-xs" style={{ color: 'rgba(255,255,255,.6)' }}>

@@ -1,20 +1,21 @@
 /* ==========================================================================
    App.jsx  —  THE ROUTE MAP  (which URL shows which page)
    --------------------------------------------------------------------------
-   Only 4 screens exist in this build:
+     /login, /signup    public (a logged-in user is sent to their dashboard)
+     /seller            SELLER dashboard  (garment unit that UPLOADS scrap)
+     /buyer             BUYER  dashboard  (bag/toy makers who BUY it)
+     /admin             ADMIN  overview   (verifies units, runs deliveries)
+     anything else      your own dashboard, or /login if logged out
 
-     /login             -> Login page
-     /signup            -> Sign-up page (you pick Factory or Buyer)
-     /seller            -> SELLER dashboard  (garment unit that UPLOADS scrap)
-     /buyer             -> BUYER  dashboard  (bag/toy makers who BUY it)
-
-   <ProtectedRoute> is the guard:
-     not logged in      -> pushed to /login
-     wrong role         -> pushed to your own dashboard
+   <ProtectedRoute allow="..."> is the guard:
+     not logged in      -> /login
+     wrong role         -> your own dashboard
+   The full route list for later phases is in docs/app-flow.md.
    ========================================================================== */
 
 import { Routes, Route, Navigate } from 'react-router-dom'
 
+import { useAuth } from './context/AuthContext.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import DashboardLayout from './components/DashboardLayout.jsx'
 
@@ -22,43 +23,56 @@ import Login from './pages/Login.jsx'
 import Signup from './pages/Signup.jsx'
 import SellerDashboard from './pages/SellerDashboard.jsx'
 import BuyerDashboard from './pages/BuyerDashboard.jsx'
+import AdminHome from './pages/AdminHome.jsx'
+
+/* "/" and unknown URLs land on the right place for whoever is (or isn't) logged in */
+function HomeRedirect() {
+  const { user, loading, homePath } = useAuth()
+  if (loading) return null
+  return <Navigate to={user ? homePath : '/login'} replace />
+}
+
+/* login/signup make no sense when already logged in */
+function PublicOnly({ children }) {
+  const { user, loading, homePath } = useAuth()
+  if (loading) return null
+  return user ? <Navigate to={homePath} replace /> : children
+}
+
+/* one dashboard shell per role; later phases add child routes inside each */
+function RoleArea({ role }) {
+  return (
+    <ProtectedRoute allow={role}>
+      <DashboardLayout />
+    </ProtectedRoute>
+  )
+}
 
 export default function App() {
   return (
     <Routes>
-      {/* opening the site drops you on the login screen */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<HomeRedirect />} />
 
       {/* ---------- public ---------- */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
+      <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
 
       {/* ---------- seller side (uploads fabric photos) ---------- */}
-      <Route
-        path="/seller"
-        element={
-          <ProtectedRoute allow="seller">
-            <DashboardLayout />
-          </ProtectedRoute>
-        }
-      >
+      <Route path="/seller" element={<RoleArea role="seller" />}>
         <Route index element={<SellerDashboard />} />
       </Route>
 
       {/* ---------- buyer side (buys fabric) ---------- */}
-      <Route
-        path="/buyer"
-        element={
-          <ProtectedRoute allow="buyer">
-            <DashboardLayout />
-          </ProtectedRoute>
-        }
-      >
+      <Route path="/buyer" element={<RoleArea role="buyer" />}>
         <Route index element={<BuyerDashboard />} />
       </Route>
 
-      {/* anything unknown -> login */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* ---------- admin side (verifies units, drives simulated delivery) ---------- */}
+      <Route path="/admin" element={<RoleArea role="admin" />}>
+        <Route index element={<AdminHome />} />
+      </Route>
+
+      <Route path="*" element={<HomeRedirect />} />
     </Routes>
   )
 }
