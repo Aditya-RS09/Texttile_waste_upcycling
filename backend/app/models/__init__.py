@@ -9,7 +9,7 @@ from app.models.enums import (
     WeightClass,
 )
 from app.models.impact import ImpactRecord, ReferencePrice
-from app.models.listing import Listing, ListingPhoto, SavedListing
+from app.models.listing import Listing, ListingPhoto, MatchFeedback, SavedListing
 from app.models.notification import Notification
 from app.models.order import Order, OrderEvent, Payment
 from app.models.user import User
@@ -19,6 +19,7 @@ __all__ = [
     "Listing",
     "ListingPhoto",
     "ListingStatus",
+    "MatchFeedback",
     "Notification",
     "Order",
     "OrderEvent",

@@ -141,3 +141,24 @@ class ListingUpdate(_ListingFields):
 class SaveOut(CamelModel):
     saved: bool
     saves: int
+
+
+class MatchedListingOut(ListingOut):
+    match_score: float          # 0..1 (services/matching.py)
+    match_reasons: list[str]    # e.g. ["cotton", "bag makers", "same state"]
+    my_feedback: bool | None    # this buyer's 👍 (True) / 👎 (False), if given
+
+
+class MatchedPage(CamelModel):
+    items: list[MatchedListingOut]
+    based_on: list[str]   # the buyer's interests ("Based on cotton · canvas")
+    fallback: bool        # nothing matched -> these are simply the newest lots
+
+
+class MatchFeedbackIn(CamelModel):
+    useful: bool
+
+
+class MatchFeedbackOut(CamelModel):
+    useful: bool
+    match_accuracy: int | None  # % of this buyer's rated matches marked useful

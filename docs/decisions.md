@@ -2,6 +2,30 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Dashboards: null over fake, AI-kept counts real AI only, Python aggregation
+- Context: Phase 5. The PPT shows numbers (CO₂ avoided, "62% below new fabric", "91% AI kept", "88% matches useful") that the system must now produce honestly.
+- Options:
+  - Missing factors: show 0, show estimates, or return `null`.
+  - AI-kept %: count every published draft, or only real AI drafts.
+  - Aggregation: SQL GROUP BY with dialect-specific date functions, or Python over the user's rows.
+- Decision:
+  - `null` (the UI shows "—") whenever the underlying data doesn't exist yet: placeholder factors, no AI drafts, no ratings.
+  - AI-kept % uses only lots whose signed draft came from the AI.
+  - Python aggregation over the user's own rows.
+- Why:
+  - An examiner can ask where any number comes from; `null` is defensible, an invented figure isn't.
+  - Counting the rule-based fallback would inflate the AI metric.
+  - Python aggregation behaves the same on SQLite and MySQL and is trivially fast at this scale.
+- Revisit: move to SQL aggregates if a user ever has thousands of orders.
+- Made by: claude-opus-5-5
+
+### 2026-10-28 · Matching: a transparent weighted score with reasons
+- Context: the PPT cites recommender-systems literature; the demo needs explainable matches.
+- Options: an ML model / embeddings, or a hand-weighted score.
+- Decision: 0.6 interests overlap + 0.25 business type + 0.15 same state. Every match returns its reasons; 👍/👎 is collected for accuracy. A new lot alerts buyers scoring ≥ 0.4.
+- Why: explainable in one slide, no training data needed, and the feedback table gives data for a smarter model later.
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · Order moves: one endpoint, rules as data, buttons from `allowedActions`
 - Context: Phase 4. Seller, admin and buyer each make some order moves; the web app must never show a button that fails.
 - Options: separate endpoints per action/role (`/admin/orders/...`, `/seller/...`), or one `PATCH /orders/{id}/status` driven by a transition table.

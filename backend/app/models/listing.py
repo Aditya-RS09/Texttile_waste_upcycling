@@ -91,3 +91,14 @@ class SavedListing(Base):
         ForeignKey("listings.id", ondelete="CASCADE"), primary_key=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class MatchFeedback(Base):
+    """A buyer's 👍/👎 on a "Matched for you" lot. Backs the "% of matches rated useful" figure."""
+
+    __tablename__ = "match_feedback"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    listing_id: Mapped[int] = mapped_column(ForeignKey("listings.id", ondelete="CASCADE"), primary_key=True)
+    useful: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

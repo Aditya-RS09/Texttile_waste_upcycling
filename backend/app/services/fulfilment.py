@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Listing, ListingStatus, Order, OrderStatus as S, PaymentStatus, User, UserRole
 from app.services import payments
+from app.services.impact import record_impact
 from app.services.notifications import notify, order_line, rupees
 from app.services.order_rules import check_move
 from app.services.orders import OrderError, _event, utcnow
@@ -61,6 +62,8 @@ def move(db: Session, order: Order, to: S, actor: User, note: str | None = None)
         # A "refund needed" order (late payment) never owned the lot, so leave the lot alone.
         if came_from is S.paid:
             relisted = _put_back_on_sale(db, order, only_if=ListingStatus.sold)
+    elif to is S.delivered:
+        record_impact(db, order)  # exactly one impact record per delivered order, same commit
 
     _event(order, to, note or DEFAULT_NOTE[to], actor.id)
     _notify(db, order, to, actor, relisted)

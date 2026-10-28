@@ -55,6 +55,20 @@ Failure handling:
    - `_event()` + `_notify()` (`services/notifications.py`), then one commit
 3. The response is `to_order_detail(order, viewer)`, carrying contacts only if `contacts_visible()`, plus `needsRefund` and the viewer's `allowedActions`.
 
+## Delivery → impact → dashboards (API side, Phase 5)
+1. `fulfilment.move(... delivered)` → `services/impact.py` → `record_impact()`: one row per order, same commit.
+2. `routers/dashboard.py` → `services/dashboard.py`:
+   - `seller_summary()` / `buyer_summary()` aggregate the user's orders, listings, impact rows and saves in Python
+   - `seller_chart()` / `buyer_chart()` bucket by UTC month
+   - `activity()` = the latest notifications
+   - `public_stats()` = sums over all impact rows (no login)
+3. `POST /seller/withdraw` settles delivered + pending payouts. `GET /seller/report.csv` streams a UTF-8 BOM CSV.
+
+## Matched for you (API side, Phase 5)
+1. `routers/listings.py` → `matched_for_me()` → `services/matching.py` → `matched_listings()`: score every live lot, keep score > 0 (else the newest, `fallback`).
+2. The response adds `matchScore`, `matchReasons` and the buyer's `myFeedback`. `POST /listings/{id}/match-feedback` stores 👍/👎.
+3. When a lot goes live (`create_listing`, or `update_listing` draft→live), `notify_matching_buyers()` alerts buyers scoring ≥ 0.4.
+
 ## Buyer browses (API side, Phase 1)
 1. `routers/listings.py` → `browse()` builds one SELECT: `live` only + optional fibre / weightClass / grade filters + one `LIKE` group per search word across title, description, fibre, colour, weave and tags.
 2. `_page()` counts, applies the sort (`ORDER_BY`, ties broken by id), eager-loads seller + photos, marks `isSaved` for buyers, and returns `{items, total, page, pageSize, pages}`.

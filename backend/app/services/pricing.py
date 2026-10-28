@@ -79,10 +79,16 @@ def profile_for(fibre: str) -> FibreProfile:
     return OTHER_PROFILE
 
 
+def reference_row(db: Session, fibre: str) -> ReferencePrice | None:
+    """The reference_prices row for this fibre's profile (also used for CO2 / new-fabric price)."""
+    name = profile_for(fibre).name.lower()
+    return db.scalar(select(ReferencePrice).where(func.lower(ReferencePrice.fibre) == name))
+
+
 def reference_price_paise(db: Session, fibre: str) -> int:
     """Grade-B price per kg. A reference_prices row (if any) beats the default."""
     profile = profile_for(fibre)
-    row = db.scalar(select(ReferencePrice).where(func.lower(ReferencePrice.fibre) == profile.name.lower()))
+    row = reference_row(db, fibre)
     if row is not None and row.base_scrap_price_per_kg_paise > 0:
         return row.base_scrap_price_per_kg_paise
     return profile.base_price_rupees * 100

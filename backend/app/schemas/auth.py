@@ -5,6 +5,7 @@ from pydantic import EmailStr, Field, computed_field, field_validator
 
 from app.models import UserRole
 from app.schemas.base import CamelModel
+from app.services.profile import profile_status
 
 
 class SignupIn(CamelModel):
@@ -45,6 +46,7 @@ class UserOut(CamelModel):
     phone: str
     business_type: str | None = None
     gst: str | None = None
+    pickup_address: str | None = None
     interests: list[str] = []
     verified: bool
     created_at: datetime = Field(exclude=True)
@@ -53,6 +55,17 @@ class UserOut(CamelModel):
     @property
     def joined_on(self) -> str:
         return self.created_at.date().isoformat()
+
+    # "Profile strength" card + what "Complete profile" should ask for (services/profile.py)
+    @computed_field(alias="profileScore")
+    @property
+    def profile_score(self) -> int:
+        return profile_status(self)[0]
+
+    @computed_field(alias="profileMissing")
+    @property
+    def profile_missing(self) -> list[str]:
+        return profile_status(self)[1]
 
 
 class TokenOut(CamelModel):

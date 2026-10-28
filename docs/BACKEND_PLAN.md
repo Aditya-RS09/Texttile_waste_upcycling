@@ -44,8 +44,8 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 - [x] `POST /api/auth/signup` → `{token, user}` (role `seller` or `buyer` only; admins are seeded)
 - [x] `POST /api/auth/login` → `{token, user}`
 - [x] `GET /api/auth/me`
-- [ ] `PATCH /api/users/me`: GST, pickup address, interests
-- [ ] profile score (0–100) computed from filled fields → `profileScore`
+- [x] `PATCH /api/users/me`: GST, pickup address, interests
+- [x] profile score (0–100) computed from filled fields → `profileScore`
 
 ### Listings
 - [x] `POST /api/uploads/photo` → `{photoUrl}`: check type/size (≤ 5 MB), re-encode with Pillow, save via a `storage.save()` interface (local `uploads/` in dev, Cloudinary/S3 in prod)
@@ -54,7 +54,7 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 - [x] `GET /api/listings?fibre=&weightClass=&grade=&sort=&q=&page=`: browse (`live` only)
 - [x] `GET /api/listings/{id}`: detail, `views += 1`
 - [x] `PATCH /api/listings/{id}`, `DELETE /api/listings/{id}` (→ `withdrawn`): owner only
-- [x] `GET /api/listings/mine` (seller); [ ] `GET /api/listings/matched` (buyer, Phase 5)
+- [x] `GET /api/listings/mine` (seller); [x] `GET /api/listings/matched` (buyer) + `POST /api/listings/{id}/match-feedback`
 - [x] `POST|DELETE /api/listings/{id}/save`, `GET /api/saved`
 
 ### Orders / payments
@@ -63,12 +63,12 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 - [x] `POST /api/payments/webhook`: Razorpay webhook (source of truth, idempotent)
 - [x] `GET /api/orders`: the caller's orders (as buyer or as seller)
 - [x] `PATCH /api/orders/{id}/status`: state machine
-- [ ] `POST /api/seller/withdraw`: simulated settlement (`payout_status → settled`)
+- [x] `POST /api/seller/withdraw`: simulated settlement (`payout_status → settled`)
 
 ### Dashboards / misc
-- [ ] `GET /api/seller/summary | chart | activity`
-- [ ] `GET /api/buyer/summary | chart | activity`
-- [ ] `GET /api/public/stats` (Login page numbers)
+- [x] `GET /api/seller/summary | chart | activity`
+- [x] `GET /api/buyer/summary | chart | activity`
+- [x] `GET /api/public/stats` (Login page numbers)
 - [x] `GET /api/notifications`, `POST /api/notifications/read`
 - [x] `PATCH /api/admin/users/{id}/verify`, admins move orders with `PATCH /api/orders/{id}/status` (simulated delivery partner); `GET /api/admin/units`
 
@@ -134,7 +134,7 @@ _Superseded by [`implementation-plan.md`](implementation-plan.md); kept for hist
 **Week 3 (Nov 1–7): close the loop**
 - [ ] State machine + simulated logistics + `order_events`
 - [ ] Impact records + `reference_prices` + summary/chart/activity endpoints + public stats
-- [ ] Matching + notifications + profile score + simulated withdraw
+- [x] Matching + notifications + profile score + simulated withdraw
 
 **Week 4 (Nov 8–12): harden and ship**
 - [ ] Full pytest suite (below) + Postman collection for the viva

@@ -30,14 +30,15 @@ def _buy_and_pay(client, seeded):
 def test_order_and_payment_events_reach_the_right_people(client, seeded):
     order_id = _buy_and_pay(client, seeded)
 
-    seller = _inbox(client, seeded[SELLER])
+    # the seed's activity history is already read, so unread = only what just happened
+    seller = _inbox(client, seeded[SELLER], unreadOnly=True)
     assert [n["text"] for n in seller["items"]] == [f"Payment received for ORD-{order_id}", f"New order ORD-{order_id} for L-1041"]
     assert seller["items"][0]["meta"] == "Cotton poplin off-cuts · ₹2,437.50" and seller["unread"] == 2
     assert seller["items"][0]["createdAt"].endswith("Z")
 
-    buyer = _inbox(client, seeded[BUYER])
+    buyer = _inbox(client, seeded[BUYER], unreadOnly=True)
     assert [n["text"] for n in buyer["items"]] == ["Payment of ₹2,437.50 confirmed"]
-    assert _inbox(client, seeded[OTHER_BUYER])["items"] == []             # nobody else sees them
+    assert _inbox(client, seeded[OTHER_BUYER], unreadOnly=True)["items"] == []   # nobody else sees them
 
 
 def test_failed_payment_and_expiry_are_announced(client, seeded, db_session):

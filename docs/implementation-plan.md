@@ -69,7 +69,7 @@ Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dr
   - [ ] summary numbers match hand-computed seed values
   - [ ] the CSV opens in Excel
   - [ ] withdraw settles only delivered payouts
-- **Status:** not started
+- **Status:** done, PR open (see `features/2026-10-28-impact-dashboards.md`)
 
 ---
 ## Lane B: web (`flow/`)
