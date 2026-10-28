@@ -3,6 +3,9 @@
    --------------------------------------------------------------------------
      /login, /signup    public (a logged-in user is sent to their dashboard)
      /seller            SELLER dashboard  (garment unit that UPLOADS scrap)
+       /seller/post                 post scrap (photo -> AI draft -> publish)
+       /seller/listings             my listings (?status=&q=&page=)
+       /seller/listings/:id/edit    edit one lot
      /buyer             BUYER  dashboard  (bag/toy makers who BUY it)
      /admin             ADMIN  overview   (verifies units, runs deliveries)
      anything else      your own dashboard, or /login if logged out
@@ -24,6 +27,9 @@ import Signup from './pages/Signup.jsx'
 import SellerDashboard from './pages/SellerDashboard.jsx'
 import BuyerDashboard from './pages/BuyerDashboard.jsx'
 import AdminHome from './pages/AdminHome.jsx'
+import SellerPost from './pages/SellerPost.jsx'
+import SellerListings from './pages/SellerListings.jsx'
+import SellerListingEdit from './pages/SellerListingEdit.jsx'
 
 /* "/" and unknown URLs land on the right place for whoever is (or isn't) logged in */
 function HomeRedirect() {
@@ -60,6 +66,9 @@ export default function App() {
       {/* ---------- seller side (uploads fabric photos) ---------- */}
       <Route path="/seller" element={<RoleArea role="seller" />}>
         <Route index element={<SellerDashboard />} />
+        <Route path="post" element={<SellerPost />} />
+        <Route path="listings" element={<SellerListings />} />
+        <Route path="listings/:id/edit" element={<SellerListingEdit />} />
       </Route>
 
       {/* ---------- buyer side (buys fabric) ---------- */}

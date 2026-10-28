@@ -186,6 +186,16 @@ def test_my_listings(client, seeded):
     assert client.get("/api/listings/mine", headers=auth_header(seeded[BUYER])).status_code == 403
 
 
+def test_my_listings_search(client, seeded):
+    """The seller's top-bar search: same every-word matching as browse, own lots only, any status."""
+    seller = auth_header(seeded[SELLER])
+    mine = lambda q: _ids(client.get("/api/listings/mine", params={"q": q}, headers=seller))  # noqa: E731
+    assert mine("denim") == [1038]                       # sold lots are still found
+    assert mine("cotton poplin") == [1041]               # both words must match
+    assert mine("jersey  TRIMS") == [1035]               # case and extra spaces don't matter
+    assert mine("silk") == []                            # another seller's fibre, not mine
+
+
 # ------------------------------------------------------------------ saves
 
 def test_save_is_idempotent_and_reversible(client, seeded):

@@ -1,7 +1,9 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import useApi from '../hooks/useApi.js'
 import { SELLER_SUMMARY, SELLER_CHART, SELLER_ACTIVITY } from '../data/dashboard.js'
-import { LISTINGS } from '../data/listings.js'
 import { ORDERS, STATUS_LABELS, PAYMENT_LABELS } from '../data/orders.js'
+import StateView from '../components/StateView.jsx'
 
 import GlassButton from '../components/GlassButton.jsx'
 import StatCard from '../components/StatCard.jsx'
@@ -13,8 +15,8 @@ export default function SellerDashboard() {
   const { user } = useAuth()
   const s = SELLER_SUMMARY
 
-  // show only this unit's own listings (demo account = Gupta Garments)
-  const myListings = LISTINGS.filter((l) => l.factory.name === user.name).slice(0, 3)
+  // this unit's 3 newest lots, from the API (the other numbers go live in Phase 9)
+  const recent = useApi('/listings/mine', { pageSize: 3 })
   const myOrders = ORDERS.filter((o) => o.factory.name === user.name)
 
   return (
@@ -33,8 +35,8 @@ export default function SellerDashboard() {
           </div>
 
           <div className="row wrap">
-            <GlassButton variant="primary" size="lg">📷 Post new scrap</GlassButton>
-            <GlassButton variant="clear" size="lg">View my listings</GlassButton>
+            <GlassButton as="link" to="/seller/post" variant="primary" size="lg">📷 Post new scrap</GlassButton>
+            <GlassButton as="link" to="/seller/listings" variant="clear" size="lg">View my listings</GlassButton>
           </div>
         </div>
       </section>
@@ -82,18 +84,30 @@ export default function SellerDashboard() {
           <div className="card card--flush">
             <div className="card-head">
               <h4 className="card-title">My recent listings</h4>
-              <button className="btn btn--link">View all →</button>
+              <Link to="/seller/listings" className="btn btn--link">View all →</Link>
             </div>
             <div className="card-body">
-              <div className="grid-3">
-                {myListings.map((l) => (
-                  <ListingCard
-                    key={l.id}
-                    listing={l}
-                    action={<GlassButton variant="light" size="sm">Edit</GlassButton>}
-                  />
-                ))}
-              </div>
+              {recent.loading && !recent.data ? (
+                <StateView status="loading" rows={2} />
+              ) : recent.error ? (
+                <StateView status="error" message={recent.error} onAction={recent.reload} />
+              ) : recent.data.items.length === 0 ? (
+                <StateView status="empty" icon="▤" title="No listings yet" message="Post your first lot in under a minute." />
+              ) : (
+                <div className="grid-3">
+                  {recent.data.items.map((l) => {
+                    const editable = l.status === 'draft' || l.status === 'live'
+                    return (
+                      <ListingCard
+                        key={l.id}
+                        listing={l}
+                        to={editable ? `/seller/listings/${l.id}/edit` : undefined}
+                        action={editable && <GlassButton as="link" to={`/seller/listings/${l.id}/edit`} variant="light" size="sm">Edit</GlassButton>}
+                      />
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </div>
 

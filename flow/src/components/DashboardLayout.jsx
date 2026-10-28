@@ -10,8 +10,8 @@ const NAV = {
   seller: [
     { group: 'Main', items: [
       { icon: '▦', label: 'Dashboard',    to: '/seller' },
-      { icon: '＋', label: 'Post scrap',   to: null },
-      { icon: '▤', label: 'My listings',  to: null },
+      { icon: '＋', label: 'Post scrap',   to: '/seller/post' },
+      { icon: '▤', label: 'My listings',  to: '/seller/listings' },
     ]},
     { group: 'Business', items: [
       { icon: '↻', label: 'Orders',       to: null },
@@ -84,7 +84,9 @@ export default function DashboardLayout() {
                   <NavLink
                     key={item.label}
                     to={item.to}
-                    end
+                    // the role's home ("/seller") is only active on itself; other items
+                    // stay active on their sub-pages ("/seller/listings/5/edit")
+                    end={item.to.split('/').length === 2}
                     className={({ isActive }) => 'sidebar-link' + (isActive ? ' active' : '')}
                   >
                     <span className="sidebar-icon" aria-hidden="true">{item.icon}</span>

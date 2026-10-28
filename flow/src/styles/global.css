@@ -460,6 +460,9 @@ p { margin: 0; }
   gap: var(--s5);
   align-items: start;
 }
+/* Grid columns default to min-width:auto, so a wide table inside one would
+   stretch the whole page on phones. 0 lets .table-scroll do the scrolling. */
+.dash-split > * { min-width: 0; }
 
 /* The dark "hero" strip at the top of each dashboard — glass lives on this */
 .hero-card {
@@ -721,6 +724,121 @@ p { margin: 0; }
 
 
 /* ==========================================================================
+   8b. APP PAGES  (post scrap, listings, forms, dialogs — added in Phase 7)
+   ========================================================================== */
+
+/* ---------- Notice strip: a sentence the user must not miss ---------- */
+.notice {
+  padding: 12px var(--s4); border-radius: var(--r-sm); font-size: 13.5px;
+  background: var(--paper); border: 1px solid var(--line); color: var(--text);
+}
+.notice--ok   { background: var(--ok-soft);   border-color: #C6E2D3; color: #1F5C42; }
+.notice--warn { background: var(--warn-soft); border-color: #EBD6A8; color: #7A5410; }
+.notice--bad  { background: var(--bad-soft);  border-color: #F0C4BF; color: #8E241C; }
+
+/* ---------- textarea + a form laid out in a responsive grid ---------- */
+.textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+.form-grid {
+  border: 0; margin: 0; padding: 0; min-width: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s4);
+}
+.form-grid .span-all { grid-column: 1 / -1; }
+.form-grid:disabled { opacity: .75; }
+.form-total { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -.02em; padding: 6px 0; }
+.form-actions {
+  display: flex; justify-content: flex-end; align-items: center; gap: var(--s3); flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s2);
+}
+
+/* ---------- chips (tags) ---------- */
+.tags-input {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  padding: 8px 10px; min-height: 48px;
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--white);
+}
+.tags-input:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,54,43,.14); }
+.tags-input input { flex: 1; min-width: 120px; border: 0; outline: 0; padding: 4px; background: transparent; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 4px 3px 10px; border-radius: var(--r-full);
+  background: var(--paper); border: 1px solid var(--line); font-size: 12.5px; font-weight: 500;
+}
+.chip-x {
+  width: 22px; height: 22px; border-radius: 50%; border: 0; background: none;
+  color: var(--muted); font-size: 15px; line-height: 1; display: grid; place-items: center;
+}
+.chip-x:hover { background: var(--line); color: var(--text); }
+
+/* ---------- photo picker ---------- */
+.photo-drop {
+  width: 100%; aspect-ratio: 4 / 3; position: relative; overflow: hidden;
+  border: 2px dashed var(--line); border-radius: var(--r-md); background: var(--paper);
+  display: grid; place-items: center; padding: 0; color: var(--text);
+  transition: border-color .15s ease, background .15s ease;
+}
+.photo-drop:hover, .photo-drop--over { border-color: var(--red); background: var(--red-soft); }
+.photo-drop--filled { border-style: solid; }
+.photo-drop img { width: 100%; height: 100%; object-fit: cover; }
+.photo-drop-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--s5); text-align: center; }
+.photo-drop-icon { font-size: 34px; }
+.photo-drop-change {
+  position: absolute; bottom: var(--s3); right: var(--s3);
+  background: rgba(23,18,15,.75); color: #fff; font-size: 12px; font-weight: 600;
+  padding: 6px 12px; border-radius: var(--r-full);
+}
+
+/* ---------- post scrap layout ---------- */
+.steps { display: flex; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
+.steps li {
+  font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: var(--r-full);
+  background: var(--white); border: 1px solid var(--line); color: var(--muted);
+}
+.steps li.current { background: var(--ink); border-color: var(--ink); color: #fff; }
+.steps li.done { color: var(--ok); border-color: #C6E2D3; background: var(--ok-soft); }
+.post-step1 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.post-step2 { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.post-photo { position: sticky; top: 90px; }
+.post-photo-img { aspect-ratio: 4 / 3; border-radius: var(--r-sm); overflow: hidden; }
+.post-photo-img img { width: 100%; height: 100%; object-fit: cover; }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); flex-shrink: 0; }
+
+/* ---------- listing cards: real photo, lot code, refresh dim ---------- */
+.listing-thumb { overflow: hidden; }
+.listing-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.listing-thumb-tag, .listing-code { z-index: 1; }
+.listing-code {
+  position: absolute; top: var(--s3); right: var(--s3);
+  background: rgba(255,255,255,.88); color: var(--text); font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: var(--r-full); letter-spacing: .03em;
+}
+.listing-title a:hover { color: var(--red); }
+.listing-foot { gap: var(--s3); flex-wrap: wrap; }
+.verified-tick { color: var(--ok); font-weight: 700; }
+.is-refreshing { opacity: .55; transition: opacity .15s ease; }
+
+/* tabs that scroll sideways on a phone instead of wrapping */
+.tabs--scroll { overflow-x: auto; scrollbar-width: none; }
+.tabs--scroll::-webkit-scrollbar { display: none; }
+.tabs--scroll .tab { white-space: nowrap; }
+
+/* ---------- pager ---------- */
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--s4); margin-top: var(--s5); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- modal (components/Modal.jsx, a native <dialog>) ---------- */
+.modal {
+  border: 0; padding: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  width: min(440px, calc(100vw - 2 * var(--s4))); max-height: calc(100vh - 2 * var(--s5));
+  background: var(--white); color: var(--text);
+}
+.modal--wide { width: min(560px, calc(100vw - 2 * var(--s4))); }
+.modal::backdrop { background: rgba(23,18,15,.55); backdrop-filter: blur(3px); }
+.modal-body { padding: var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
+.modal-title { font-size: 20px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s3); }
+
+
+/* ==========================================================================
    9. RESPONSIVE
    ========================================================================== */
 @media (max-width: 1000px) {
@@ -747,6 +865,7 @@ p { margin: 0; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .dash-content, .topbar { padding: var(--s4); }
   .searchbar { display: none; }
+  .topbar > .row { margin-left: auto; }   /* with the search hidden, keep the buttons on the right */
   .auth-pitch h1 { font-size: 40px; }
   .glass-card { padding: var(--s5); border-radius: 22px; }
 
@@ -772,4 +891,15 @@ p { margin: 0; }
   .sidebar-icon { font-size: 17px; }
   .dash-content { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }   /* clear the bar */
   .toasts { left: var(--s4); right: var(--s4); width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 1000px) {
+  .post-step1, .post-step2 { grid-template-columns: 1fr; }
+  .post-photo { position: static; }
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 660px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .form-actions > * { flex: 1 1 auto; }
 }

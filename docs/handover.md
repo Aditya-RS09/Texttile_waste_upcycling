@@ -2,29 +2,20 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** Phase 11 (Flutter seller app) is done and its PR is open (stacked on Phase 5). All backend phases (1–5) + mobile are done. Phase 6 is in PR #4 and still needs its browser checks.
-- **Done:**
-  - PR #1 (merged 17 Oct): backend scaffold, all tables, auth, seed, 16 tests, `BACKEND_PLAN.md`, `REVIEW_NOTES.md`
-  - PR #2 (open): planning + living docs; implementation plan approved 28 Oct
-  - Phase 1 (PR open, branched from PR #2): photo upload + listings browse/CRUD/saves, 38 tests passing
-- **Next step:** the web lane: Phase 6 checks (PR #4), then Phases 7–10 (seller screens, buyer screens, orders/money pages + live dashboards, shell/admin/polish). Then Phase 12 (MySQL, deploy, demo kit). Also outstanding:
-  - install the APK on a real Android phone and time a real camera post
-  - the playwright-cli checks for PR #4
-  - real-key tests for OpenAI and Razorpay (test mode + a public webhook URL)
-  - merging the PR stack (#2 → #3 → #5 → Phase 3)
+- **Working on:** the "one go" plan for all remaining work (`implementation-plan.md` → "Remaining work"). PRs #1–#9 are merged. Phase 7 (web seller screens) is done in its PR. Next: Phase 8 → 9 → 10 → 12, each a stacked PR.
+- **Done:** backend Phases 1–5, Flutter Phase 11, web Phase 6 (+ its browser checks, which found and fixed a 360 px overflow), web Phase 7.
+- **Next step:** Phase 8 (Browse, Listing detail, Saved, Checkout) on branch `web/buyer-screens`, stacked on `web/seller-screens`.
 - **Blocked on / open questions:**
   - Confirm or edit `constraints.md` (draft).
-  - Hosting accounts (Railway/Vercel?) for Phase 12.
-  - CO₂ and price reference sources from Aditya.
-  - Is Aditya still editing `flow/`?
+  - Phase 12 items that need you: real MySQL, hosting accounts + deploy OK, Razorpay test keys, OpenAI key, a real phone for the APK.
+  - CO₂ and new-fabric price sources from Aditya.
 - **Gotchas:**
   - No MySQL or Docker on this Mac: tests and local runs use SQLite. Check on real MySQL before the demo.
   - Use `/opt/homebrew/bin/python3.12` (system `python3` is 3.9); the venv is `backend/.venv`.
-  - Flutter: the Android SDK **is** installed (`flutter build apk` works), but there's no emulator image; no Xcode, so no iOS/macOS builds. Check the app with `flutter build web` + playwright-cli (semantics are always on in web builds).
-  - The installed `openai` SDK is v3.x, so check its API in Context7 before Phase 2.
-  - Seed data has only **4 live lots** (1041, 1018, 1007, 998); the rest are sold or reserved by seeded orders. Browse looks sparse until sellers post more; consider extra seed lots before the demo.
-  - Tests mint JWTs directly in the `seeded` fixture (bcrypt logins made the suite 5× slower). Login itself is covered in `test_auth.py`.
-  - Branch stacking: Phase branches start from `docs/planning` (PR #2). Once #2 merges, their PR diffs shrink to just their own changes.
+  - Local run for browser checks: `cd backend && rm -f dev.db && DATABASE_URL=sqlite:///./dev.db .venv/bin/alembic upgrade head && DATABASE_URL=sqlite:///./dev.db .venv/bin/python -m scripts.seed`, then `uvicorn app.main:app --port 8000 --reload`, and `cd flow && npx vite --port 3000`. Without `--reload`, backend edits need a restart.
+  - playwright-cli `goto` on the Post scrap page mid-draft triggers the "Leave site?" prompt (by design); `dialog-accept` it.
+  - Seed data has only 4 live lots; Phase 12 adds more.
+  - Flutter: Android SDK installed, no emulator image, no Xcode.
 
 ## Session log
 _Newest first. One short entry per session._
