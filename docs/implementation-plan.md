@@ -53,7 +53,7 @@ Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dr
   - [ ] the wrong role → 403
   - [ ] every move writes an event and a notification
   - [ ] the buyer's phone is hidden before payment
-- **Status:** not started
+- **Status:** done, PR open (see `features/2026-10-28-fulfilment-admin.md`)
 
 ## Phase 5: Impact, dashboards, matching, money
 - **Goal:** every number on every dashboard is real.

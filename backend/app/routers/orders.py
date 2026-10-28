@@ -3,6 +3,7 @@
     POST /api/orders {listingId}   buyer   -> 201 checkout (200 when re-opening your own unpaid order)
     GET  /api/orders               any     -> buyer: bought, seller: sold, admin: all
     GET  /api/orders/{id}          party   -> order + events timeline
+    PATCH /api/orders/{id}/status  party/admin -> picked_up, in_transit, delivered, cancelled, refunded
 Payment itself happens in routers/payments.py.
 """
 
@@ -13,7 +14,8 @@ from app.core.config import settings
 from app.core.deps import get_current_user, require_role
 from app.db.session import get_db
 from app.models import OrderStatus, User, UserRole
-from app.schemas.order import CheckoutOut, OrderDetailOut, OrderPage, PlaceOrderIn, Prefill
+from app.schemas.order import CheckoutOut, OrderDetailOut, OrderPage, PlaceOrderIn, Prefill, StatusChangeIn
+from app.services import fulfilment
 from app.services import orders as order_service
 from app.services import payments
 from app.services.orders import OrderError
@@ -40,7 +42,7 @@ def place_order(
         response.status_code = status.HTTP_200_OK
 
     order = order_service.get_order_for(db, order.id, buyer)  # reload with everything the output needs
-    out = order_service.to_order_out(order)
+    out = order_service.to_order_out(order, buyer)
     return CheckoutOut(
         order=out,
         mode=payments.mode(),
@@ -65,10 +67,27 @@ def list_orders(
     return order_service.list_orders_for(db, user, status_filter, page, page_size)
 
 
+@router.patch("/{order_id}/status", response_model=OrderDetailOut)
+def change_status(
+    order_id: int,
+    body: StatusChangeIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OrderDetailOut:
+    """One endpoint for every move after checkout; services/order_rules.py decides who may do what.
+    Each order's `allowedActions` lists exactly the values this caller can send."""
+    try:
+        order = order_service.get_order_for(db, order_id, user)
+        fulfilment.move(db, order, body.status, user, body.note)
+        return order_service.to_order_detail(order_service.get_order_for(db, order_id, user), user)
+    except OrderError as exc:
+        raise _http(exc)
+
+
 @router.get("/{order_id}", response_model=OrderDetailOut)
 def order_detail(order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> OrderDetailOut:
     order_service.release_expired_reservations(db)
     try:
-        return order_service.to_order_detail(order_service.get_order_for(db, order_id, user))
+        return order_service.to_order_detail(order_service.get_order_for(db, order_id, user), user)
     except OrderError as exc:
         raise _http(exc)

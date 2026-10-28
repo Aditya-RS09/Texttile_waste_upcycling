@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 from app.core.config import DEV_JWT_SECRET, settings
 from app.db.session import engine
-from app.routers import ai, auth, listings, orders, payments, uploads
+from app.routers import admin, ai, auth, listings, notifications, orders, payments, uploads
 
 log = logging.getLogger("reweave")
 
@@ -43,6 +43,8 @@ app.include_router(listings.router, prefix="/api")
 app.include_router(ai.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(payments.router, prefix="/api")
+app.include_router(notifications.router, prefix="/api")
+app.include_router(admin.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["health"])

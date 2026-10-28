@@ -3,7 +3,7 @@
 The API for PRJ_53, *Textile Waste Upcycling Network for Small Garment Units*.
 The React app (`../flow`) and the Flutter app both talk to this. The full feature checklist is in [`../docs/BACKEND_PLAN.md`](../docs/BACKEND_PLAN.md).
 
-**Status:** auth, photo upload, listings (browse, CRUD, saves) the AI draft (OpenAI or rule-based fallback), and orders + payments (Razorpay test mode, or simulated without keys) are done. Logistics, impact and dashboards are next (see `docs/implementation-plan.md`).
+**Status:** auth, photo upload, listings (browse, CRUD, saves) the AI draft (OpenAI or rule-based fallback), orders + payments (Razorpay test mode, or simulated without keys), fulfilment (pickup → delivered, refunds), notifications and admin verification are done. Impact records and dashboards are next (see `docs/implementation-plan.md`).
 
 ## Run it
 
@@ -68,8 +68,12 @@ app/
   routers/orders.py  POST /api/orders (reserve + checkout), GET /api/orders, GET /api/orders/{id}
   routers/payments.py POST /api/payments/verify | webhook | simulate (simulate = 404 when keys set)
   services/orders.py  atomic reserve, mark paid/failed, expiry of 15-min holds
-  services/payments.py Razorpay order create + signature checks (or simulated ids)
-alembic/             migrations (0001 = initial schema)
+  services/payments.py Razorpay order create + signature checks + refunds (or simulated ids)
+  services/order_rules.py   who may move an order where; allowedActions; contact reveal
+  services/fulfilment.py    move(): pickup / transit / delivered / cancel / refund
+  services/notifications.py notify() + ₹ formatting; routers/notifications.py (🔔)
+  routers/admin.py   GET /api/admin/units, PATCH /api/admin/users/{id}/verify
+alembic/             migrations (0001 = initial schema, 0002 = fulfilment timestamps + refund id)
 scripts/seed.py      demo data, ported from flow/src/data/*.js
 tests/
 ```

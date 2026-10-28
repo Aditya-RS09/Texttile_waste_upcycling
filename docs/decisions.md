@@ -2,6 +2,23 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Order moves: one endpoint, rules as data, buttons from `allowedActions`
+- Context: Phase 4. Seller, admin and buyer each make some order moves; the web app must never show a button that fails.
+- Options: separate endpoints per action/role (`/admin/orders/...`, `/seller/...`), or one `PATCH /orders/{id}/status` driven by a transition table.
+- Decision:
+  - One endpoint and one `TRANSITIONS` table (`services/order_rules.py`).
+  - Every order response carries the caller's `allowedActions`.
+  - Refunds call the gateway before any DB change.
+  - A refund before pickup relists the lot.
+  - Contacts are revealed while the order is paid/moving.
+- Why:
+  - The rules live in one readable place, which is easy to explain in the viva.
+  - The UI can't drift from the server.
+  - A failed refund can't leave a "refunded" order with money still taken.
+  - A lot refunded before pickup never left the factory.
+- Revisit: if real delivery partners join, add a `partner` role to the table rather than new endpoints.
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · Orders: conditional-UPDATE reservation, keys decide the payment mode, lazy expiry
 - Context: Phase 3, the core transaction.
 - Options:

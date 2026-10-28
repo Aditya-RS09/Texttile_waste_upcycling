@@ -35,7 +35,7 @@ def _payment_by_gateway_id(db: Session, gateway_order_id: str | None) -> Payment
 
 
 def _order_out(db: Session, order_id: int, user: User) -> OrderOut:
-    return order_service.to_order_out(order_service.get_order_for(db, order_id, user))
+    return order_service.to_order_out(order_service.get_order_for(db, order_id, user), user)
 
 
 @router.post("/verify", response_model=OrderOut)
