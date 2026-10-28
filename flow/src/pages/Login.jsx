@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '../context/AuthContext.jsx'
 import { apiError } from '../api/client.js'
-import { DEMO_HINTS } from '../data/users.js'
+import { DEMO_HINTS } from '../demoAccounts.js'
 import useApi from '../hooks/useApi.js'
 import { kg, number, rupeesShort } from '../lib/format.js'
 import GlassButton from '../components/GlassButton.jsx'
@@ -187,9 +187,9 @@ export default function Login() {
               <input type="checkbox" name="remember" checked={form.remember} onChange={handleChange} />
               Keep me logged in
             </label>
-            <span className="text-xs" style={{ color: 'rgba(255,255,255,.6)' }}>
+            <Link to="/forgot-password" className="text-xs" style={{ color: 'rgba(255,255,255,.75)', textDecoration: 'underline' }}>
               Forgot password?
-            </span>
+            </Link>
           </div>
 
           {/* ---- the liquid glass submit button ---- */}

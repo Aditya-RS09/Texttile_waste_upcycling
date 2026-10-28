@@ -2,9 +2,9 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** the "one go" plan for all remaining work (`implementation-plan.md` → "Remaining work"). PRs #1–#9 are merged. Phases 7 (PR #10), 8 (PR #11) and 9 (orders, money, impact, live dashboards) are done in their PRs. Next: Phase 10 → 12, each a stacked PR.
-- **Done:** backend Phases 1–5, Flutter Phase 11, web Phase 6 (+ its browser checks, which found and fixed a 360 px overflow), web Phases 7, 8 and 9.
-- **Next step:** Phase 10 (🔔, search, settings, admin pages, forgot password, delete `src/data/`, responsive pass) on `web/shell-admin`, stacked on `web/orders-money`.
+- **Working on:** the "one go" plan for all remaining work (`implementation-plan.md` → "Remaining work"). PRs #1–#9 are merged. Phases 7 (PR #10), 8 (PR #11), 9 (PR #12) and 10 (shell, settings, admin, polish) are done in their PRs. Next: Phase 12 (ship kit).
+- **Done:** backend Phases 1–5, Flutter Phase 11, web Phase 6 (+ its browser checks, which found and fixed a 360 px overflow), web Phases 7, 8, 9 and 10. The web app has no fake data left (`src/data/` deleted).
+- **Next step:** Phase 12 on `ship/demo-kit` (more demo lots, top-level README, demo script, Postman collection, deploy config), stacked on `web/shell-admin`.
 - **Blocked on / open questions:**
   - Confirm or edit `constraints.md` (draft).
   - Phase 12 items that need you: real MySQL, hosting accounts + deploy OK, Razorpay test keys, OpenAI key, a real phone for the APK.

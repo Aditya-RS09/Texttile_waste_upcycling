@@ -113,3 +113,24 @@ def _guarded_app(db_session) -> TestClient:
 
     test_app.dependency_overrides[get_db] = lambda: db_session
     return TestClient(test_app)
+
+
+def test_admin_reset_password_script(client, db_session):
+    """scripts/reset_password.py: the old password stops working, the new one logs in."""
+    import pytest as _pytest
+
+    from scripts.reset_password import reset_password
+
+    signup(client, {"name": "Reset Me", "email": "reset@example.in", "password": "oldpass1", "role": "buyer",
+                    "city": "Pune", "phone": "9876543210", "businessType": "Toy maker"})
+    temp = reset_password(db_session, "RESET@example.in")  # e-mail match ignores case
+    assert len(temp) >= 12
+    login = lambda pw: client.post("/api/auth/login", json={"email": "reset@example.in", "password": pw})  # noqa: E731
+    assert login("oldpass1").status_code == 401
+    assert login(temp).status_code == 200
+    assert reset_password(db_session, "reset@example.in", "chosen123") == "chosen123"
+    assert login("chosen123").status_code == 200
+    with _pytest.raises(LookupError):
+        reset_password(db_session, "nobody@example.in")
+    with _pytest.raises(ValueError):
+        reset_password(db_session, "reset@example.in", "123")

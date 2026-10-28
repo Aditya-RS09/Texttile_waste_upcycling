@@ -154,7 +154,7 @@ Everything backend and mobile is merged. What's left is the web app (it still sh
 | 7 | `web/seller-screens` | Post scrap, My listings, Edit listing, shared helpers | `q` on `/listings/mine` (additive; moved up from Phase 10 because My listings uses it) |
 | 8 | `web/buyer-screens` | Browse, Listing detail, Saved, Checkout (Razorpay or simulated) | none |
 | 9 | `web/orders-money` | Orders + detail (both roles), Earnings, Payments, Impact, live dashboards, login stats | new `GET /api/impact` (additive) |
-| 10 | `web/shell-admin` | 🔔 dropdown, top search, Settings, Admin units/orders, forgot password, delete `src/data/`, responsive pass | none |
+| 10 | `web/shell-admin` | 🔔 dropdown, top search, Settings, Admin units/orders, forgot password, delete `src/data/`, responsive pass | `scripts/reset_password.py` (CLI only) |
 | 12 | `ship/demo-kit` | more demo lots, top-level README, demo script, Postman collection, deploy config, review-notes update | seed data only |
 
 ### Shared building blocks (Phase 7, reused by 8–10)
@@ -195,9 +195,10 @@ Everything backend and mobile is merged. What's left is the web app (it still sh
 - Top search: buyer → Browse `?q=`; seller → My listings `?q=` (the API side shipped in Phase 7); admin → Units `?q=`.
 - `/seller/settings`, `/buyer/settings`: profile, state, GST, pickup address, interests (= match preferences), profile score + what's missing. "Complete profile" and "Match preferences" link here.
 - Admin: Overview with live counts; `/admin/units` (filter, search, Verify/Unverify with a "ready" hint); `/admin/orders` (status tabs; In transit / Delivered / Refund / Cancel from `allowedActions`).
-- `/forgot-password`: an honest help page (no e-mail channel in scope; the admin resets it), linked from Login.
+- `/forgot-password`: an honest help page (no e-mail channel in scope; the admin resets it with `backend/scripts/reset_password.py`), linked from Login.
 - Delete `src/data/` (demo login hints move to `src/demoAccounts.js`); aria labels on icon buttons; responsive pass at 360 / 768 / 1280.
 - **Checks:** playwright-cli walk-through of every menu item for all 3 roles at 3 widths, with screenshots; keyboard-only login + post.
+- **Status:** done, PR open (see `features/2026-10-28-web-shell-admin.md`)
 
 ### Phase 12 detail: ship kit (what I can do without your accounts)
 - Seed: ~8 more live lots across fibres so Browse isn't sparse (`seed --reset` stays the one command).
