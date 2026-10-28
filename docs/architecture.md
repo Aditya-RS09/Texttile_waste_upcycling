@@ -1,0 +1,46 @@
+# Architecture
+
+_Last updated: 2026-10-28 · claude-opus-5-5_
+
+## Map
+```mermaid
+flowchart LR
+  Web[React web<br/>flow/] -->|/api + Bearer JWT| API[FastAPI<br/>backend/app]
+  Mobile[Flutter app<br/>mobile/ - planned] -->|/api + Bearer JWT| API
+  API --> DB[(MySQL 8)]
+  API --> Store[(Photos<br/>uploads/ or Cloudinary)]
+  API -.->|vision draft| OpenAI
+  API -.->|orders, verify| Razorpay
+  Razorpay -.->|webhook| API
+  Web -.->|Checkout.js| Razorpay
+```
+
+## Parts
+| Part | Responsibility | Lives in | Talks to |
+|---|---|---|---|
+| Web app | all buyer, seller and admin screens | `flow/src/` | API, Razorpay Checkout |
+| Mobile app (planned) | seller: login, camera post, listings, orders | `mobile/` | API |
+| API | rules: auth, roles, pricing, orders, payments, impact | `backend/app/` | DB, storage, OpenAI, Razorpay |
+| Routers | HTTP endpoints, one file per area | `backend/app/routers/` | services, models |
+| Services | business logic (money, ai, pricing, matching, payments, impact, notifications) | `backend/app/services/` | models, external APIs |
+| Models | tables (SQLAlchemy) | `backend/app/models/` | MySQL |
+| Migrations | schema history | `backend/alembic/versions/` | MySQL |
+
+## Data flow
+- **Post scrap:** photo → `/uploads/photo` (resized, saved) → `/ai/describe` (OpenAI or fallback, clamped by pricing) → seller edits → `/listings` (stores `ai_raw`, `ai_kept`) → matching → notifications.
+- **Buy:** `/orders` (atomic reserve, amount computed on the server, Razorpay order) → Checkout → `/payments/verify` or webhook (signature check) → order `paid`, lot `sold` → events + notifications.
+- **Deliver:** seller `picked_up` → admin `in_transit`, `delivered` → impact record (once) → dashboards read the aggregates.
+
+## External services
+| Service | Used for | Where config and secrets live |
+|---|---|---|
+| OpenAI | image → listing draft | `OPENAI_API_KEY` in `backend/.env` / host env |
+| Razorpay (test mode) | orders, checkout, webhook | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
+| Cloudinary (prod, optional) | photo hosting | planned env vars, Phase 12 |
+| Railway / Vercel (proposed) | hosting | host dashboards |
+
+## Where things go
+- **New endpoint:** `backend/app/routers/<area>.py` → `include_router` in `main.py`; schemas in `schemas/<area>.py` (extend `CamelModel`); logic in `services/`; tests in `backend/tests/test_<area>.py`.
+- **Schema change:** model → `alembic revision --autogenerate` → review → test (see `backend-schema.md`).
+- **New web page:** `flow/src/pages/<Role><Name>.jsx`, route in `App.jsx`, API calls via `src/api/`, styles in the matching `global.css` section.
+- **Mobile:** `mobile/lib/screens/`, `mobile/lib/api/`.

@@ -3,6 +3,8 @@
 A working checklist for the backend of PRJ_53. `[x]` = done in the scaffold, `[ ]` = still to build.
 Run instructions are in [`backend/README.md`](../backend/README.md).
 
+> **Since 2026-10-28** the schedule and phase breakdown live in [`implementation-plan.md`](implementation-plan.md) (Phases 1–5 cover this backend). This file stays as the endpoint and logic reference.
+
 ## 1. The contract: match the frontend's fake data
 
 The files in `flow/src/data/` are the API contract. The backend returns **camelCase JSON** (Pydantic `alias_generator=to_camel`) with the same field names and enum values, so the React app changes as little as possible.
@@ -114,6 +116,8 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
    - Rate-limit login if time allows.
 
 ## 5. Timeline (R4 viva ≈ 13 Nov)
+
+_Superseded by [`implementation-plan.md`](implementation-plan.md); kept for history._
 
 **Week 1 (Oct 18–24): unblock the frontend**
 - [x] Scaffold: config, DB session, CORS, `/api/health`, docker-compose for MySQL
