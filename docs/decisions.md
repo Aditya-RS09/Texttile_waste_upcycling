@@ -2,6 +2,21 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Flutter app: no state library, injectable client, semantics always on for web
+- Context: Phase 11, a five-screen seller app built in a day that must be testable without a device.
+- Options:
+  - State: Riverpod/Bloc/Provider, or plain `setState` + one `ChangeNotifier` + an `InheritedWidget`.
+  - Testing: mock at the screen level, or inject `http.Client` and use `MockClient` so the real `ApiClient` runs.
+  - Web checks: screenshots only, or keep Flutter's semantics tree on so a browser tool can drive the app.
+- Decision: plain Flutter; `MockClient` under the real client; `SemanticsBinding.ensureSemantics()` on web.
+- Why:
+  - Fewer dependencies and less to explain in the viva.
+  - The tests exercise the exact code that talks to the API.
+  - Semantics also means screen readers work.
+  - It made a full end-to-end check possible in Chrome (log in → post → mark picked up), with no emulator.
+- Revisit: add a state library only if the app grows beyond the thin scope.
+- Made by: user (scope) / claude-opus-5-5
+
 ### 2026-10-28 · Dashboards: null over fake, AI-kept counts real AI only, Python aggregation
 - Context: Phase 5. The PPT shows numbers (CO₂ avoided, "62% below new fabric", "91% AI kept", "88% matches useful") that the system must now produce honestly.
 - Options:
