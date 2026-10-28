@@ -28,6 +28,24 @@ Failure handling: no/invalid/expired token → 401 with `WWW-Authenticate: Beare
 
 Failure handling: a bad file → 413/415 with a readable `detail`; a photo URL we didn't issue → 422; a non-seller → 403.
 
+## Buyer buys a lot (API side, Phase 3)
+1. `routers/orders.py` → `place_order()` → `services/orders.py` → `place_order()`.
+   - `release_expired_reservations()`, then either resume the buyer's own unpaid order, or call `reserve_listing()`: one conditional UPDATE, so only one buyer wins.
+   - `order_amounts()` computes the amount, 5% fee and payout. The Order + "placed" event are flushed.
+   - `services/payments.py` → `create_gateway_order()` (Razorpay `order.create`, or `sim_order_…`). Then `Payment` is saved and committed.
+   - Returns `CheckoutOut` (gateway order id, public key id, `amountPaise`, `reservedUntil`, prefill).
+2. Paying happens in `routers/payments.py`:
+   - `verify_payment()`: `payment_signature_ok()` (HMAC of `order_id|payment_id`, key secret) → `mark_paid()`
+   - `razorpay_webhook()`: reads the raw body, `webhook_signature_ok()`, checks the amount → `mark_paid()` / `mark_failed()`
+   - `simulate_payment()`: 404 when keys are set → `mark_paid()` / `mark_failed()`
+3. `mark_paid()` is idempotent: the order becomes `paid`, the lot `sold`, and a "paid" event is written. A late payment for an expired hold is handled; see the feature doc.
+
+Failure handling:
+- lot taken → 409
+- Razorpay down → 502 (the reservation is rolled back)
+- bad signature → 400 and nothing changes
+- a stranger's order → 404
+
 ## Buyer browses (API side, Phase 1)
 1. `routers/listings.py` → `browse()` builds one SELECT: `live` only + optional fibre / weightClass / grade filters + one `LIKE` group per search word across title, description, fibre, colour, weave and tags.
 2. `_page()` counts, applies the sort (`ORDER_BY`, ties broken by id), eager-loads seller + photos, marks `isSaved` for buyers, and returns `{items, total, page, pageSize, pages}`.

@@ -2,6 +2,26 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Orders: conditional-UPDATE reservation, keys decide the payment mode, lazy expiry
+- Context: Phase 3, the core transaction.
+- Options:
+  - Reservation: row lock (`SELECT … FOR UPDATE`), or a conditional `UPDATE … WHERE status='live'`.
+  - Payment mode: a `PAYMENTS_MODE` setting, or "keys present = Razorpay".
+  - Expiry: a background scheduler, or releasing lazily on read.
+  - Signature check: SDK utility, or our own HMAC.
+- Decision:
+  - The conditional UPDATE with a rowcount check.
+  - The mode is derived from the keys alone; the simulate route answers 404 whenever keys are set.
+  - Lazy release at the start of every read that shows lots or orders.
+  - Own `hmac.compare_digest` over raw bytes, using the same formula as `razorpay.Utility`.
+- Why:
+  - The conditional UPDATE is portable (SQLite and MySQL), needs no explicit locks, and is easy to prove with a race test.
+  - With one switch, a keyed deployment can't be left accidentally accepting fake payments. "Rollback" = empty the keys.
+  - Lazy expiry needs no extra process on a free host, and every read sees correct state.
+  - The webhook must be checked on the exact raw bytes.
+- Revisit: add a periodic release task if lots ever sit in `reserved` long enough to matter for dashboards between reads.
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · AI drafts: rules decide the price, signed drafts measure "AI kept"
 - Context: Phase 2. The AI suggests a listing and a price; the PPT promises "85% of AI descriptions kept without editing".
 - Options:

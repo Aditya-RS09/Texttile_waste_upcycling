@@ -2,12 +2,15 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** Phase 2 (AI describe + pricing) is done and its PR is open (stacked on Phase 1). Phase 6 is in PR #4 and still needs its browser checks.
+- **Working on:** Phase 3 (orders + payments) is done and its PR is open (stacked on Phase 2 → 1 → docs). Phase 6 is in PR #4 and still needs its browser checks.
 - **Done:**
   - PR #1 (merged 17 Oct): backend scaffold, all tables, auth, seed, 16 tests, `BACKEND_PLAN.md`, `REVIEW_NOTES.md`
   - PR #2 (open): planning + living docs; implementation plan approved 28 Oct
   - Phase 1 (PR open, branched from PR #2): photo upload + listings browse/CRUD/saves, 38 tests passing
-- **Next step:** Phase 3 (orders + Razorpay/simulated payments). Also outstanding: the playwright-cli checks for PR #4, and a real-key OpenAI test once a key exists.
+- **Next step:** Phase 4 (state machine, admin, notifications, contact reveal, refunds). Also outstanding:
+  - the playwright-cli checks for PR #4
+  - real-key tests for OpenAI and Razorpay (test mode + a public webhook URL)
+  - merging the PR stack (#2 → #3 → #5 → Phase 3)
 - **Blocked on / open questions:**
   - Confirm or edit `constraints.md` (draft).
   - Hosting accounts (Railway/Vercel?) for Phase 12.
@@ -24,6 +27,11 @@ _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-10-28 (Phase 3) · claude-opus-5-5
+- **What changed:** orders + payments: atomic 15-min reservation, server-side amounts, a Razorpay/simulated gateway, verify + webhook signature checks, idempotent `mark_paid`, lazy expiry, late-payment handling, role-scoped order reads; 26 new tests (81 total).
+- **Why:** buying is the core transaction, and the PPT promises "0 false PAID".
+- **Left unfinished:** a real Razorpay test-mode run with a webhook (needs keys + a public URL). The admin refund action is Phase 4.
 
 ### 2026-10-28 (Phase 2) · claude-opus-5-5
 - **What changed:** `/api/ai/describe` with an OpenAI structured-output call + rule-based fallback; pricing guardrails; signed draft tokens → `ai_kept` on publish; seeded `reference_prices`; 17 new tests (55 total).
