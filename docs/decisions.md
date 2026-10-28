@@ -1,0 +1,48 @@
+# Decisions
+
+_Newest first. Log the why, not just the what._
+
+### 2026-10-28 · Work split into 12 phase PRs across 4 lanes
+- Context: end-to-end build with about 16 days to the viva.
+- Options: one big branch; many small PRs in sequence; small PRs in parallel lanes.
+- Decision: one PR per phase (`implementation-plan.md`), in lanes (backend, web, mobile, ship) that overlap where dependencies allow.
+- Why: reviewable diffs (global rule "one change per request"), easy rollback by reverting a PR, and parallel progress. Revisit if merge conflicts between lanes get frequent.
+- Made by: user (approved approach) / claude-opus-5-5
+
+### 2026-10-28 · AI and payments must work without keys
+- Context: no OpenAI or Razorpay keys yet; the demo must not depend on them.
+- Options: wait for keys; mock only in tests; build real + fallback paths.
+- Decision: real OpenAI and Razorpay test-mode code, plus a rule-based AI draft and a **simulated payment mode**. The simulated route exists only when no Razorpay keys are configured.
+- Why: unblocks the build and the demo; plugging in keys later needs no code change. Making the route conditional means it can never be a payment backdoor in a keyed deployment.
+- Made by: user / claude-opus-5-5
+
+### 2026-10-28 · Keep the current design; make everything functional and responsive
+- Context: the request was to make "every button different and responsive".
+- Options: keep the liquid-glass design and make it work; redesign.
+- Decision: keep the design tokens and components, build every missing screen, remove all dead buttons, and add a bottom tab bar under 660 px.
+- Why: the existing design is solid and already presented at Review-1; a redesign would eat days for no grading gain.
+- Made by: user / claude-opus-5-5
+
+### 2026-10-28 · Flutter app is a thin seller app
+- Context: the brief and the PPT promise a mobile app; the deadline is tight.
+- Options: thin seller app; full parity with web; skip.
+- Decision: login, camera post with AI, my listings, my orders.
+- Why: the camera is the real reason for mobile, and this covers "same account on web and mobile" at about a quarter of the cost of full parity.
+- Made by: user / claude-opus-5-5
+
+### 2026-10-28 · Logistics and payouts are simulated
+- Context: no delivery-partner API chosen; real payouts need RazorpayX + KYC.
+- Decision: the admin advances orders `in_transit` → `delivered`; "Withdraw" marks delivered payouts `settled`.
+- Why: honest, demoable, and keeps the state machine real. Revisit only if the panel insists on a live integration.
+- Made by: claude-opus-5-5 (from the review; accepted with the plan)
+
+### 2026-10-17 · Money as integer paise, camelCase JSON, enums equal to the frontend's
+- Context: designing the backend contract in PR #1.
+- Decision: `*_paise` integer columns; Pydantic `alias_generator=to_camel`; enum values copied from `flow/src/data/*.js`.
+- Why: Razorpay works in paise (no float errors), and the React app needs few changes.
+- Made by: claude-opus-5-5
+
+### 2026-10-17 · Stack follows the university brief
+- Decision: React + FastAPI + MySQL + Flutter + Razorpay, with OpenAI for the AI module (PPT). JWT bearer auth for web and mobile alike.
+- Why: the stack is fixed by the problem statement; JWT works the same for both clients.
+- Made by: brief / claude-opus-5-5
