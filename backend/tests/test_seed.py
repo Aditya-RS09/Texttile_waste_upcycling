@@ -54,3 +54,25 @@ def test_demo_accounts_can_log_in(client, db_session):
     assert res.status_code == 200
     assert res.json()["user"]["name"] == "AT Garments"
     assert res.json()["user"]["joinedOn"] == "2026-01-14"
+
+
+def test_demo_extras_add_live_lots_with_sane_prices(db_session):
+    """`python -m scripts.seed` also loads EXTRA_LISTINGS so Browse isn't sparse in the demo."""
+    from sqlalchemy import func, select
+
+    from app.models import Listing, ListingStatus
+    from app.services.pricing import GRADE_MULTIPLIER, profile_for
+    from scripts.seed import seed
+    from scripts.seed_data import EXTRA_LISTINGS, LISTINGS
+
+    seed(db_session, extras=True)
+    db_session.commit()
+    assert db_session.scalar(select(func.count()).select_from(Listing)) == len(LISTINGS) + len(EXTRA_LISTINGS)
+    for item in EXTRA_LISTINGS:
+        lot = db_session.get(Listing, item["id"])
+        assert lot.status is ListingStatus.live
+        low, high = item["price_range"]
+        assert low <= item["price_per_kg"] <= high
+        # within the AI guardrail band (0.5x-1.75x of base x grade), like a real post would be
+        base = float(profile_for(item["fibre"]).base_price_rupees) * float(GRADE_MULTIPLIER[item["grade"]])
+        assert 0.5 * base <= item["price_per_kg"] <= 1.75 * base, item["title"]

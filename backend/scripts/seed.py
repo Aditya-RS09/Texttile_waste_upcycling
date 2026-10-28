@@ -1,7 +1,8 @@
 """Load the demo data into the database.
 
-    python -m scripts.seed           # only if the database is empty
-    python -m scripts.seed --reset   # wipe EVERY table first, then load
+    python -m scripts.seed               # only if the database is empty
+    python -m scripts.seed --reset       # wipe EVERY table first, then load
+    python -m scripts.seed --core-only   # just the 10 original lots (what the tests use)
 
 Run `alembic upgrade head` before this, so the tables exist.
 Every demo account uses the password from seed_data.DEMO_PASSWORD.
@@ -39,7 +40,7 @@ from app.services.money import order_amounts, rupees_to_paise
 from app.services.impact import record_impact
 from app.services.notifications import rupees
 from app.services.pricing import DEFAULT_PROFILES, OTHER_PROFILE
-from scripts.seed_data import DEMO_PASSWORD, LISTINGS, ORDERS, USERS
+from scripts.seed_data import DEMO_PASSWORD, EXTRA_LISTINGS, LISTINGS, ORDERS, USERS
 
 REFERENCE_SOURCE_TBD = (
     "PLACEHOLDER: scrap price from the Review-1 demo lots; new-fabric price and CO2 "
@@ -76,7 +77,40 @@ def wipe(db: Session) -> None:
         db.execute(table.delete())
 
 
-def seed(db: Session) -> None:
+def _listing(item: dict, users: dict[str, User]) -> Listing:
+    posted = _day(item["posted"])
+    low, high = item["price_range"]
+    return Listing(
+        id=item["id"],
+        seller=users[item["seller"]],
+        title=item["title"],
+        description=item["description"],
+        fibre=item["fibre"],
+        weave=item["weave"],
+        colour=item["colour"],
+        swatch_hex=item["swatch"],
+        weight_kg=Decimal(str(item["weight_kg"])),
+        weight_class=WeightClass(item["weight_class"]),
+        gsm=item["gsm"],
+        quality_grade=QualityGrade(item["grade"]),
+        quality_note=item["quality_note"],
+        price_per_kg_paise=rupees_to_paise(item["price_per_kg"]),
+        price_min_paise=rupees_to_paise(low),
+        price_max_paise=rupees_to_paise(high),
+        tags=item["tags"],
+        good_for=item["good_for"],
+        best_buyers=item["best_buyers"],
+        status=ListingStatus.live,
+        views=item["views"],
+        saves=item["saves"],
+        ai_kept=item["ai_kept"],
+        created_at=posted,
+        updated_at=posted,
+    )
+
+
+def seed(db: Session, extras: bool = False) -> None:
+    """`extras` adds EXTRA_LISTINGS (8 more live lots) for the demo; the tests leave it off."""
     password_hash = hash_password(DEMO_PASSWORD)  # hash once: bcrypt is slow on purpose
 
     users: dict[str, User] = {}
@@ -102,36 +136,8 @@ def seed(db: Session) -> None:
         users[u["key"]] = user
 
     listings: dict[int, Listing] = {}
-    for item in LISTINGS:
-        posted = _day(item["posted"])
-        low, high = item["price_range"]
-        listing = Listing(
-            id=item["id"],
-            seller=users[item["seller"]],
-            title=item["title"],
-            description=item["description"],
-            fibre=item["fibre"],
-            weave=item["weave"],
-            colour=item["colour"],
-            swatch_hex=item["swatch"],
-            weight_kg=Decimal(str(item["weight_kg"])),
-            weight_class=WeightClass(item["weight_class"]),
-            gsm=item["gsm"],
-            quality_grade=QualityGrade(item["grade"]),
-            quality_note=item["quality_note"],
-            price_per_kg_paise=rupees_to_paise(item["price_per_kg"]),
-            price_min_paise=rupees_to_paise(low),
-            price_max_paise=rupees_to_paise(high),
-            tags=item["tags"],
-            good_for=item["good_for"],
-            best_buyers=item["best_buyers"],
-            status=ListingStatus.live,
-            views=item["views"],
-            saves=item["saves"],
-            ai_kept=item["ai_kept"],
-            created_at=posted,
-            updated_at=posted,
-        )
+    for item in LISTINGS + (EXTRA_LISTINGS if extras else []):
+        listing = _listing(item, users)
         db.add(listing)
         listings[item["id"]] = listing
 
@@ -237,6 +243,7 @@ def _history_lines(order: Order, status: OrderStatus) -> list[tuple[int, str, st
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reset", action="store_true", help="delete ALL rows in every table first")
+    parser.add_argument("--core-only", action="store_true", help="skip the 8 extra demo lots (EXTRA_LISTINGS)")
     args = parser.parse_args()
 
     print(f"Database: {engine.url.render_as_string(hide_password=True)}")
@@ -247,10 +254,11 @@ def main() -> None:
             sys.exit(1)
         if args.reset:
             wipe(db)
-        seed(db)
+        seed(db, extras=not args.core_only)
         db.commit()
 
-    print(f"Seeded {len(USERS)} users, {len(LISTINGS)} listings, {len(ORDERS)} orders.")
+    lots = len(LISTINGS) + (0 if args.core_only else len(EXTRA_LISTINGS))
+    print(f"Seeded {len(USERS)} users, {lots} listings, {len(ORDERS)} orders.")
     print(f"Demo logins (password {DEMO_PASSWORD!r}):")
     for u in USERS:
         print(f"  {u['role']:<6}  {u['email']:<24}  {u['name']}")

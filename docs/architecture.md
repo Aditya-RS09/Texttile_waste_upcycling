@@ -36,8 +36,8 @@ flowchart LR
 |---|---|---|
 | OpenAI | image → listing draft | `OPENAI_API_KEY` in `backend/.env` / host env |
 | Razorpay (test mode) | orders, checkout, webhook | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
-| Cloudinary (prod, optional) | photo hosting | planned env vars, Phase 12 |
-| Railway / Vercel (proposed) | hosting | host dashboards |
+| Railway / Render (proposed) | API container (`backend/Dockerfile`) + MySQL; a volume at `/app/uploads` for photos | host dashboard env vars (`README.md` table) |
+| Vercel / Netlify (proposed) | the web app (`flow/vercel.json`, `VITE_API_URL`) | host dashboard |
 
 ## Where things go
 - **New endpoint:** `backend/app/routers/<area>.py` → `include_router` in `main.py`; schemas in `schemas/<area>.py` (extend `CamelModel`); logic in `services/`; tests in `backend/tests/test_<area>.py`.
