@@ -2,6 +2,21 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Listings: soft withdraw, login-only browse, photos only from our uploads
+- Context: Phase 1 listings API.
+- Options for removing a lot: hard delete vs a `withdrawn` status. For browse: public vs logged-in only. For photos: any URL vs only URLs this server stored.
+- Decision:
+  - withdraw is a soft delete, allowed only while a lot is `draft`/`live` (409 once reserved or sold)
+  - browse needs a login
+  - `photoUrl` must match a file `storage.save_photo()` wrote
+- Why:
+  - A soft delete keeps order history intact.
+  - The app is behind login anyway, and browse marks `isSaved` per buyer.
+  - Restricting photo URLs blocks hot-linking and path tricks.
+
+  Revisit browse if the landing page later needs public listings.
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · Work split into 12 phase PRs across 4 lanes
 - Context: end-to-end build with about 16 days to the viva.
 - Options: one big branch; many small PRs in sequence; small PRs in parallel lanes.

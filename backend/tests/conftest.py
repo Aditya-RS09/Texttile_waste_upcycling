@@ -1,13 +1,17 @@
 """Tests run against a throw-away in-memory SQLite database, so they need no MySQL.
 Each test gets a fresh, empty schema."""
 
+from io import BytesIO
+
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registers all tables)
+from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -36,6 +40,38 @@ def client(db_session):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def upload_dir(tmp_path, monkeypatch):
+    """Photos written during a test go to a temp folder, not backend/uploads/."""
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+    return tmp_path
+
+
+@pytest.fixture
+def seeded(client, db_session):
+    """The demo data from scripts/seed.py, plus a token for each demo account by email.
+
+    Tokens are minted directly (login itself is covered in test_auth.py); going
+    through /login would run bcrypt 8 times per test and make the suite slow."""
+    from sqlalchemy import select
+
+    from app.core.security import create_access_token
+    from app.models import User
+    from scripts.seed import seed
+
+    seed(db_session)
+    db_session.commit()
+    return {
+        u.email: create_access_token(u.id, u.role.value) for u in db_session.scalars(select(User))
+    }
+
+
+def image_bytes(fmt: str = "PNG", size=(1600, 1200), colour=(168, 196, 224)) -> bytes:
+    buf = BytesIO()
+    Image.new("RGB", size, colour).save(buf, fmt)
+    return buf.getvalue()
 
 
 SELLER = {

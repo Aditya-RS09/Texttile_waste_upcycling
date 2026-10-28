@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 from app.core.config import DEV_JWT_SECRET, settings
 from app.db.session import engine
-from app.routers import auth
+from app.routers import auth, listings, uploads
 
 log = logging.getLogger("reweave")
 
@@ -38,6 +38,8 @@ app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads"
 
 # ---- routers: add listings, ai, orders, payments, ... here as you build them ----
 app.include_router(auth.router, prefix="/api")
+app.include_router(uploads.router, prefix="/api")
+app.include_router(listings.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["health"])
