@@ -1,80 +1,103 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-import { DEMO_ACCOUNTS } from '../data/users.js'
+/* ==========================================================================
+   AuthContext.jsx  —  WHO IS LOGGED IN
+   --------------------------------------------------------------------------
+     const { user, login, signup, logout, homePath } = useAuth()
 
-// 1. create the box
+   Flow:
+     Login.jsx  -> login()  -> POST /api/auth/login  -> saveSession() -> user
+     Signup.jsx -> signup() -> POST /api/auth/signup -> saveSession() -> user
+     app start  -> cached user shows instantly, GET /api/auth/me re-checks it
+     any 401    -> client.js clears the session -> handler below -> /login
+   ========================================================================== */
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+import api, { setUnauthorizedHandler } from '../api/client.js'
+import { clearSession, getSavedUser, getToken, saveSession, updateSavedUser } from '../api/session.js'
+
 const AuthContext = createContext(null)
 
-// 2. a tiny helper so pages can write:  const { user } = useAuth()
 export function useAuth() {
   return useContext(AuthContext)
 }
 
-// 3. the provider — main.jsx wraps the whole app in this
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true) // true while we read localStorage
+// each role's home screen; also used after login/signup and by unknown URLs
+export const HOME_BY_ROLE = { seller: '/seller', buyer: '/buyer', admin: '/admin' }
+export function homeFor(role) {
+  return HOME_BY_ROLE[role] ?? '/login'
+}
 
-  // When the app first opens, restore the previous session (if any)
+export function AuthProvider({ children }) {
+  const navigate = useNavigate()
+
+  const [user, setUser] = useState(() => (getToken() ? getSavedUser() : null))
+  // only block rendering when there is a token but no cached user to show yet
+  const [loading, setLoading] = useState(() => Boolean(getToken() && !getSavedUser()))
+
+  // what "your session ended" means for the UI; client.js calls this on a 401
   useEffect(() => {
-    const saved = localStorage.getItem('reweave_user')
-    if (saved) setUser(JSON.parse(saved))
-    setLoading(false)
+    setUnauthorizedHandler(() => {
+      setUser(null)
+      navigate('/login', { replace: true, state: { expired: true } })
+    })
+    return () => setUnauthorizedHandler(null)
+  }, [navigate])
+
+  // re-check the saved token once on start (catches expired tokens and role/profile changes)
+  useEffect(() => {
+    if (!getToken()) return
+    api
+      .get('/auth/me')
+      .then(({ data }) => {
+        setUser(data)
+        updateSavedUser(data)
+      })
+      .catch(() => {
+        // 401 is handled by the interceptor; on a network error keep the cached user
+      })
+      .finally(() => setLoading(false))
   }, [])
 
-  // keep localStorage in sync whenever `user` changes
-  function persist(nextUser) {
-    setUser(nextUser)
-    if (nextUser) localStorage.setItem('reweave_user', JSON.stringify(nextUser))
-    else localStorage.removeItem('reweave_user')
-  }
+  /* Throws on failure; the page shows apiError(err). Returns the user on success. */
+  const login = useCallback(async (email, password, remember = true) => {
+    const { data } = await api.post('/auth/login', { email, password })
+    saveSession(data.token, data.user, remember)
+    setUser(data.user)
+    return data.user
+  }, [])
 
-  /* ---------- LOGIN ----------
-     Returns { ok: true, user } or { ok: false, message }
-     -> later: const res = await axios.post('/api/auth/login', {email, password}) */
-  function login(email, password) {
-    const found = DEMO_ACCOUNTS.find(
-      (a) => a.email.toLowerCase() === email.trim().toLowerCase()
-    )
-    if (!found) return { ok: false, message: 'No account found with this email.' }
-    if (found.password !== password) return { ok: false, message: 'Wrong password.' }
-
-    const { password: _hide, ...safeUser } = found // never keep the password around
-    persist(safeUser)
-    return { ok: true, user: safeUser }
-  }
-
-  /* ---------- SIGNUP ----------
-     form = { name, email, password, role, city, phone, businessType } */
-  function signup(form) {
-    const exists = DEMO_ACCOUNTS.some(
-      (a) => a.email.toLowerCase() === form.email.trim().toLowerCase()
-    )
-    if (exists) return { ok: false, message: 'That email is already registered.' }
-
-    const newUser = {
-      id: 'u' + Date.now(),
-      name: form.name,
-      email: form.email,
-      role: form.role,              // 'factory' or 'buyer'
-      city: form.city,
-      phone: form.phone,
+  /* form = Signup.jsx state; only the fields the API knows are sent */
+  const signup = useCallback(async (form) => {
+    const { data } = await api.post('/auth/signup', {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      password: form.password,
+      role: form.role,
+      city: form.city.trim(),
+      phone: form.phone.trim(),
       businessType: form.businessType,
-      // seed values so a brand-new account still renders a sensible dashboard
-      joinedOn: new Date().toISOString().slice(0, 10),
-      verified: false,
-    }
-    persist(newUser)
-    return { ok: true, user: newUser }
-  }
+    })
+    saveSession(data.token, data.user, true) // a brand-new account stays logged in
+    setUser(data.user)
+    return data.user
+  }, [])
 
-  function logout() {
-    persist(null)
-  }
+  const logout = useCallback(() => {
+    clearSession()
+    setUser(null)
+  }, [])
 
-  // helper used by ProtectedRoute + Sidebar
-  const homePath = user?.role === 'buyer' ? '/buyer' : '/seller'
+  // for later phases (profile edits): keep context + cache in sync
+  const replaceUser = useCallback((next) => {
+    setUser(next)
+    updateSavedUser(next)
+  }, [])
 
-  const value = { user, loading, login, signup, logout, homePath }
+  const value = useMemo(
+    () => ({ user, loading, login, signup, logout, replaceUser, homePath: homeFor(user?.role) }),
+    [user, loading, login, signup, logout, replaceUser]
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
