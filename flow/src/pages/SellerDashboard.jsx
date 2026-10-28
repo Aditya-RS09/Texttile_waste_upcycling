@@ -1,23 +1,50 @@
 import { Link } from 'react-router-dom'
+
+import { apiError } from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import useApi from '../hooks/useApi.js'
-import { SELLER_SUMMARY, SELLER_CHART, SELLER_ACTIVITY } from '../data/dashboard.js'
-import { ORDERS, STATUS_LABELS, PAYMENT_LABELS } from '../data/orders.js'
-import StateView from '../components/StateView.jsx'
+import downloadFile from '../lib/download.js'
+import greeting, { change } from '../lib/greeting.js'
+import { kg, percent, rupees } from '../lib/format.js'
+import { useToast } from '../components/Toast.jsx'
 
 import GlassButton from '../components/GlassButton.jsx'
 import StatCard from '../components/StatCard.jsx'
 import ListingCard from '../components/ListingCard.jsx'
 import BarChart from '../components/BarChart.jsx'
 import Badge from '../components/Badge.jsx'
+import StateView from '../components/StateView.jsx'
+import OrderList from '../components/OrderList.jsx'
+import ActivityFeed from '../components/ActivityFeed.jsx'
+
+/* ==========================================================================
+   SellerDashboard.jsx  —  THE GARMENT UNIT'S HOME  (/seller)
+   --------------------------------------------------------------------------
+   Every number comes from the API (backend/app/services/dashboard.py):
+     /seller/summary   KPI tiles, money, profile score, and the deltas
+     /seller/chart     kg listed per month (last 6)
+     /seller/activity  the newest notifications
+     /listings/mine    3 newest lots          /orders   5 newest orders
+   A number the server doesn't have yet (null) shows as "—", never a guess.
+   ========================================================================== */
 
 export default function SellerDashboard() {
   const { user } = useAuth()
-  const s = SELLER_SUMMARY
-
-  // this unit's 3 newest lots, from the API (the other numbers go live in Phase 9)
+  const toast = useToast()
+  const summary = useApi('/seller/summary')
+  const chart = useApi('/seller/chart')
+  const activity = useApi('/seller/activity')
   const recent = useApi('/listings/mine', { pageSize: 3 })
-  const myOrders = ORDERS.filter((o) => o.factory.name === user.name)
+  const orders = useApi('/orders', { pageSize: 5 })
+  const s = summary.data
+
+  async function report() {
+    try {
+      toast.success(`Saved ${await downloadFile('/seller/report.csv', 'reweave-report.csv')}`)
+    } catch (err) {
+      toast.error(apiError(err))
+    }
+  }
 
   return (
     <>
@@ -33,7 +60,6 @@ export default function SellerDashboard() {
               description, tags, a quality grade and a suggested price.
             </p>
           </div>
-
           <div className="row wrap">
             <GlassButton as="link" to="/seller/post" variant="primary" size="lg">📷 Post new scrap</GlassButton>
             <GlassButton as="link" to="/seller/listings" variant="clear" size="lg">View my listings</GlassButton>
@@ -45,42 +71,51 @@ export default function SellerDashboard() {
       <div className="page-head">
         <div>
           <span className="eyebrow">Seller dashboard</span>
-          <h2>Good morning, {user.name}</h2>
+          <h2>{greeting()}, {user.name}</h2>
           <p className="text-sm text-muted">
             {user.businessType} · {user.city}
             {user.verified && <> · <Badge tone="ok" dot>Verified unit</Badge></>}
           </p>
         </div>
-        <GlassButton variant="light">⤓ Download report</GlassButton>
+        <GlassButton variant="light" onClick={report}>⤓ Download report</GlassButton>
       </div>
 
       {/* ================= 2. THE FOUR KPI TILES ================= */}
-      <div className="grid-4">
-        <StatCard icon="⚖" value={`${s.wasteSavedKg} kg`} label="Waste saved from landfill" delta="+22% this month" />
-        <StatCard icon="₹" value={`₹${s.earnedRupees.toLocaleString('en-IN')}`} label="Total earned" delta="+₹18,400" />
-        <StatCard icon="▤" value={s.liveListings} label="Live listings" delta="2 added this week" />
-        <StatCard icon="🤖" value={`${s.aiKeptPercent}%`} label="AI descriptions kept as-is" delta="target 85%" />
-      </div>
+      {summary.error ? (
+        <StateView status="error" message={summary.error} onAction={summary.reload} />
+      ) : !s ? (
+        <StateView status="loading" rows={2} label="Loading your numbers…" />
+      ) : (
+        <div className="grid-4">
+          <StatCard icon="⚖" value={kg(s.wasteSavedKg)} label="Waste saved from landfill"
+            delta={change(s.wasteSavedChangePercent) ?? (s.wasteSavedThisMonthKg ? `+${kg(s.wasteSavedThisMonthKg)} this month` : undefined)}
+            down={s.wasteSavedChangePercent < 0} />
+          <StatCard icon="₹" value={rupees(s.earnedRupees)} label="Total earned"
+            delta={s.earnedThisMonthRupees ? `+${rupees(s.earnedThisMonthRupees)} this month` : undefined} />
+          <StatCard icon="▤" value={s.liveListings} label="Live listings"
+            delta={s.listingsAddedThisWeek ? `${s.listingsAddedThisWeek} added this week` : undefined} />
+          <StatCard icon="🤖" value={percent(s.aiKeptPercent)} label="AI descriptions kept as-is"
+            delta={s.aiDrafts ? `of ${s.aiDrafts} AI drafts · target 85%` : 'no AI drafts yet · target 85%'} muted />
+        </div>
+      )}
 
       {/* ================= 3 + 4. TWO COLUMNS ================= */}
       <div className="dash-split mt-5">
-
         {/* ---------- LEFT COLUMN ---------- */}
         <div className="col" style={{ gap: 'var(--s5)' }}>
-
-          {/* fabric posted per month */}
           <div className="card">
             <div className="row-between mb-5">
               <div>
                 <h4 className="card-title">Fabric posted</h4>
                 <p className="text-xs text-muted">Kilograms listed each month</p>
               </div>
-              <Badge tone="ok" dot>+23% vs Aug</Badge>
+              {s && (s.postedChangePercent != null
+                ? <Badge tone={s.postedChangePercent >= 0 ? 'ok' : 'bad'} dot>{change(s.postedChangePercent)}</Badge>
+                : <Badge>{kg(s.postedThisMonthKg)} this month</Badge>)}
             </div>
-            <BarChart data={SELLER_CHART} suffix=" kg" />
+            {chart.data ? <BarChart data={chart.data} suffix=" kg" /> : <StateView status={chart.error ? 'error' : 'loading'} message={chart.error} onAction={chart.reload} rows={2} />}
           </div>
 
-          {/* my recent listings */}
           <div className="card card--flush">
             <div className="card-head">
               <h4 className="card-title">My recent listings</h4>
@@ -98,12 +133,8 @@ export default function SellerDashboard() {
                   {recent.data.items.map((l) => {
                     const editable = l.status === 'draft' || l.status === 'live'
                     return (
-                      <ListingCard
-                        key={l.id}
-                        listing={l}
-                        to={editable ? `/seller/listings/${l.id}/edit` : undefined}
-                        action={editable && <GlassButton as="link" to={`/seller/listings/${l.id}/edit`} variant="light" size="sm">Edit</GlassButton>}
-                      />
+                      <ListingCard key={l.id} listing={l} to={editable ? `/seller/listings/${l.id}/edit` : undefined}
+                        action={editable && <GlassButton as="link" to={`/seller/listings/${l.id}/edit`} variant="light" size="sm">Edit</GlassButton>} />
                     )
                   })}
                 </div>
@@ -111,105 +142,74 @@ export default function SellerDashboard() {
             </div>
           </div>
 
-          {/* orders received */}
           <div className="card card--flush">
             <div className="card-head">
               <h4 className="card-title">Orders received</h4>
-              <Badge tone="warn">{s.ordersToPack} to pack</Badge>
+              <div className="row">
+                {s?.ordersToPack > 0 && <Badge tone="warn">{s.ordersToPack} to pack</Badge>}
+                <Link to="/seller/orders" className="btn btn--link">All orders →</Link>
+              </div>
             </div>
-            <div className="table-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Order</th>
-                    <th>Fabric</th>
-                    <th>Buyer</th>
-                    <th>Payment</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Your payout</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {myOrders.map((o) => (
-                    <tr key={o.id}>
-                      <td style={{ fontWeight: 600 }}>{o.id}</td>
-                      <td>
-                        <div className="row">
-                          <span style={{ width: 24, height: 24, borderRadius: 6, background: o.swatch, flexShrink: 0 }} />
-                          <span>{o.listingTitle}</span>
-                        </div>
-                      </td>
-                      <td className="text-muted">{o.buyer.name}</td>
-                      <td><Badge tone={PAYMENT_LABELS[o.payment].tone} dot>{PAYMENT_LABELS[o.payment].text}</Badge></td>
-                      <td><Badge tone={STATUS_LABELS[o.status].tone}>{STATUS_LABELS[o.status].text}</Badge></td>
-                      <td style={{ textAlign: 'right', fontWeight: 700 }}>
-                        ₹{o.payout.toLocaleString('en-IN')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {orders.loading && !orders.data ? (
+              <StateView status="loading" rows={3} />
+            ) : orders.error ? (
+              <StateView status="error" message={orders.error} onAction={orders.reload} />
+            ) : orders.data.items.length === 0 ? (
+              <StateView status="empty" icon="↻" title="No orders yet" message="When a buyer pays for a lot, it shows up here." />
+            ) : (
+              <OrderList orders={orders.data.items} role="seller" />
+            )}
           </div>
         </div>
 
         {/* ---------- RIGHT COLUMN ---------- */}
         <div className="col" style={{ gap: 'var(--s5)' }}>
-
-          {/* money */}
           <div className="card">
             <h4 className="card-title mb-4">Money</h4>
-
             <div className="row-between">
               <span className="text-sm text-muted">Pending payout</span>
-              <span style={{ fontWeight: 700 }}>₹{s.pendingPayout.toLocaleString('en-IN')}</span>
+              <span style={{ fontWeight: 700 }}>{s ? rupees(s.pendingPayout, { decimals: true }) : '…'}</span>
+            </div>
+            <div className="row-between mt-3">
+              <span className="text-sm text-muted">Ready to withdraw</span>
+              <span style={{ fontWeight: 700 }}>{s ? rupees(s.withdrawablePayout, { decimals: true }) : '…'}</span>
             </div>
             <div className="row-between mt-3">
               <span className="text-sm text-muted">Average price</span>
-              <span style={{ fontWeight: 700 }}>₹{s.avgPricePerKg}/kg</span>
+              <span style={{ fontWeight: 700 }}>{s ? (s.avgPricePerKg == null ? '—' : `${rupees(s.avgPricePerKg, { decimals: true })}/kg`) : '…'}</span>
             </div>
             <div className="row-between mt-3">
-              <span className="text-sm text-muted">Settled via Razorpay</span>
-              <Badge tone="ok" dot>Auto</Badge>
+              <span className="text-sm text-muted">Settlement</span>
+              <Badge tone="warn" dot>Simulated</Badge>
             </div>
-
             <div className="divider" />
-            <GlassButton variant="dark" block>Withdraw to bank</GlassButton>
+            <GlassButton as="link" to="/seller/earnings" variant="dark" block>Withdraw to bank</GlassButton>
           </div>
 
-          {/* profile completeness */}
           <div className="card">
             <div className="row-between mb-3">
               <h4 className="card-title">Profile strength</h4>
-              <span style={{ fontWeight: 700 }}>{s.profileScore}%</span>
+              <span style={{ fontWeight: 700 }}>{user.profileScore ?? s?.profileScore ?? 0}%</span>
             </div>
             <div className="progress">
-              <div className="progress-fill" style={{ width: `${s.profileScore}%` }} />
+              <div className="progress-fill" style={{ width: `${user.profileScore ?? s?.profileScore ?? 0}%` }} />
             </div>
             <p className="text-xs text-muted mt-3">
-              Add your GST certificate and pickup address to reach 100% and rank
-              higher in buyer search.
+              {user.profileMissing?.length
+                ? `Add ${user.profileMissing.join(', ').toLowerCase()} to reach 100% and rank higher in buyer search.`
+                : 'Your profile is complete.'}
             </p>
-            <div className="mt-4">
-              <GlassButton variant="light" size="sm" block>Complete profile</GlassButton>
-            </div>
+            {user.profileMissing?.length > 0 && (
+              <div className="mt-4">
+                <GlassButton as="link" to="/seller/settings" variant="light" size="sm" block>Complete profile</GlassButton>
+              </div>
+            )}
           </div>
 
-          {/* activity feed */}
           <div className="card card--flush">
-            <div className="card-head">
-              <h4 className="card-title">Recent activity</h4>
-            </div>
-            <div className="card-body col" style={{ gap: 'var(--s4)' }}>
-              {SELLER_ACTIVITY.map((a, i) => (
-                <div className="row-top" key={i}>
-                  <span style={{ fontSize: 16 }}>{a.icon}</span>
-                  <div className="grow">
-                    <div className="text-sm" style={{ fontWeight: 500 }}>{a.text}</div>
-                    <div className="text-xs text-muted">{a.meta} · {a.time}</div>
-                  </div>
-                </div>
-              ))}
+            <div className="card-head"><h4 className="card-title">Recent activity</h4></div>
+            <div className="card-body">
+              {activity.data ? <ActivityFeed items={activity.data} /> : <StateView status={activity.error ? 'error' : 'loading'} message={activity.error} onAction={activity.reload} rows={3} />}
             </div>
           </div>
         </div>

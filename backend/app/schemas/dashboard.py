@@ -60,6 +60,38 @@ class ActivityItem(CamelModel):
     time: datetime  # UTC; the UI shows "2h ago"
 
 
+class FibreImpact(CamelModel):
+    fibre: str
+    kg: float
+    orders: int
+
+
+class ImpactRecordOut(CamelModel):
+    order_id: int
+    order_code: str
+    listing_title: str
+    fibre: str
+    kg: float
+    co2_kg: float | None          # None while the fibre's CO2 factor is a placeholder
+    earned_rupees: float          # the seller's payout for this order
+    buyer_saved_rupees: float | None  # vs new fabric; None while the new-fabric price is a placeholder
+    delivered_on: str
+
+
+class ImpactReport(CamelModel):
+    """GET /api/impact: the Impact pages. Built only from impact_records
+    (one per delivered order), scoped to the caller: a seller's sales, a
+    buyer's purchases, or everything for an admin."""
+    delivered_orders: int
+    kg_diverted: float
+    co2_avoided_kg: float | None
+    earned_rupees: float              # payouts to garment units for these orders
+    buyer_saved_rupees: float | None  # vs buying the same kg new
+    by_fibre: list[FibreImpact]       # biggest first
+    by_month: list[ChartPoint]        # kg diverted per month, last 6
+    records: list[ImpactRecordOut]    # newest 20
+
+
 class PublicStats(CamelModel):
     """The three numbers on the login page."""
     waste_saved_kg: float

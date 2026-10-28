@@ -188,6 +188,7 @@ Everything backend and mobile is merged. What's left is the web app (it still sh
 - `/seller/impact`, `/buyer/impact`: kg diverted, ₹ earned/saved, CO₂ ("—" with the reason while factors are placeholders), by-fibre bars.
 - Both dashboards on `summary/chart/activity` (+ `matched`, `mine`, `orders`); every delta real, `null` → "—". Login proof numbers from `/public/stats`.
 - **Checks:** grep shows no page imports `src/data/` numbers; CSV downloads; timeline updates after an admin move.
+- **Status:** done, PR open (see `features/2026-10-28-web-orders-money.md`)
 
 ### Phase 10 detail: shell, settings, admin, polish
 - 🔔 dropdown: unread count, list, mark one/all read, refresh every 60 s and on navigation.

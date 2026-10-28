@@ -6,10 +6,16 @@
        /seller/post                 post scrap (photo -> AI draft -> publish)
        /seller/listings             my listings (?status=&q=&page=)
        /seller/listings/:id/edit    edit one lot
+       /seller/orders[/:id]         orders received + detail (Mark picked up)
+       /seller/earnings             payouts, simulated withdraw, CSV report
+       /seller/impact               impact records (kg, CO₂, ₹)
      /buyer             BUYER  dashboard  (bag/toy makers who BUY it)
        /buyer/browse                browse live lots (?fibre=&weightClass=&grade=&q=&sort=&page=)
        /buyer/listings/:id          one lot: save, buy (checkout)
        /buyer/saved                 saved lots
+       /buyer/orders[/:id]          my orders + detail (Pay now / Cancel)
+       /buyer/payments              payment history
+       /buyer/impact                impact records
      /admin             ADMIN  overview   (verifies units, runs deliveries)
      anything else      your own dashboard, or /login if logged out
 
@@ -36,6 +42,11 @@ import SellerListingEdit from './pages/SellerListingEdit.jsx'
 import BuyerBrowse from './pages/BuyerBrowse.jsx'
 import ListingDetail from './pages/ListingDetail.jsx'
 import BuyerSaved from './pages/BuyerSaved.jsx'
+import OrdersPage from './pages/OrdersPage.jsx'
+import OrderDetail from './pages/OrderDetail.jsx'
+import SellerEarnings from './pages/SellerEarnings.jsx'
+import BuyerPayments from './pages/BuyerPayments.jsx'
+import ImpactPage from './pages/ImpactPage.jsx'
 
 /* "/" and unknown URLs land on the right place for whoever is (or isn't) logged in */
 function HomeRedirect() {
@@ -75,6 +86,10 @@ export default function App() {
         <Route path="post" element={<SellerPost />} />
         <Route path="listings" element={<SellerListings />} />
         <Route path="listings/:id/edit" element={<SellerListingEdit />} />
+        <Route path="orders" element={<OrdersPage role="seller" />} />
+        <Route path="orders/:id" element={<OrderDetail role="seller" />} />
+        <Route path="earnings" element={<SellerEarnings />} />
+        <Route path="impact" element={<ImpactPage role="seller" />} />
       </Route>
 
       {/* ---------- buyer side (buys fabric) ---------- */}
@@ -83,6 +98,10 @@ export default function App() {
         <Route path="browse" element={<BuyerBrowse />} />
         <Route path="listings/:id" element={<ListingDetail />} />
         <Route path="saved" element={<BuyerSaved />} />
+        <Route path="orders" element={<OrdersPage role="buyer" />} />
+        <Route path="orders/:id" element={<OrderDetail role="buyer" />} />
+        <Route path="payments" element={<BuyerPayments />} />
+        <Route path="impact" element={<ImpactPage role="buyer" />} />
       </Route>
 
       {/* ---------- admin side (verifies units, drives simulated delivery) ---------- */}

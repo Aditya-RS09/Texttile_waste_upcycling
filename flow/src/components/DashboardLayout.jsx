@@ -14,9 +14,9 @@ const NAV = {
       { icon: '▤', label: 'My listings',  to: '/seller/listings' },
     ]},
     { group: 'Business', items: [
-      { icon: '↻', label: 'Orders',       to: null },
-      { icon: '₹', label: 'Earnings',     to: null },
-      { icon: '◈', label: 'Impact',       to: null },
+      { icon: '↻', label: 'Orders',       to: '/seller/orders' },
+      { icon: '₹', label: 'Earnings',     to: '/seller/earnings' },
+      { icon: '◈', label: 'Impact',       to: '/seller/impact' },
     ]},
   ],
   buyer: [
@@ -26,9 +26,9 @@ const NAV = {
       { icon: '♡', label: 'Saved lots',   to: '/buyer/saved' },
     ]},
     { group: 'Business', items: [
-      { icon: '↻', label: 'My orders',    to: null },
-      { icon: '₹', label: 'Payments',     to: null },
-      { icon: '◈', label: 'Impact',       to: null },
+      { icon: '↻', label: 'My orders',    to: '/buyer/orders' },
+      { icon: '₹', label: 'Payments',     to: '/buyer/payments' },
+      { icon: '◈', label: 'Impact',       to: '/buyer/impact' },
     ]},
   ],
   admin: [

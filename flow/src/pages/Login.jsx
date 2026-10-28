@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '../context/AuthContext.jsx'
 import { apiError } from '../api/client.js'
 import { DEMO_HINTS } from '../data/users.js'
+import useApi from '../hooks/useApi.js'
+import { kg, number, rupeesShort } from '../lib/format.js'
 import GlassButton from '../components/GlassButton.jsx'
 
 export default function Login() {
@@ -10,6 +12,8 @@ export default function Login() {
   const navigate = useNavigate()
   // set by AuthContext when a 401 kicked the user out (expired / invalid token)
   const sessionExpired = useLocation().state?.expired === true
+  // the three "proof" numbers, live from GET /public/stats (no login needed)
+  const stats = useApi('/public/stats').data
 
   // 1. what the user has typed. `remember` = "Keep me logged in" (localStorage vs sessionStorage)
   const [form, setForm] = useState({ email: '', password: '', remember: true })
@@ -90,17 +94,17 @@ export default function Login() {
           who actually want it.
         </p>
 
-        <div className="auth-proof">
+        <div className="auth-proof" aria-live="polite">
           <div>
-            <div className="auth-proof-value">1,240 kg</div>
+            <div className="auth-proof-value">{stats ? kg(stats.wasteSavedKg) : '…'}</div>
             <div className="auth-proof-label">Waste saved</div>
           </div>
           <div>
-            <div className="auth-proof-value">₹1.86 L</div>
+            <div className="auth-proof-value">{stats ? rupeesShort(stats.earnedByFactoriesRupees) : '…'}</div>
             <div className="auth-proof-label">Earned by factories</div>
           </div>
           <div>
-            <div className="auth-proof-value">342</div>
+            <div className="auth-proof-value">{stats ? number(stats.liveListings) : '…'}</div>
             <div className="auth-proof-label">Live listings</div>
           </div>
         </div>
