@@ -6,7 +6,7 @@ _Last updated: 2026-10-28 · claude-opus-5-5_
 ```mermaid
 flowchart LR
   Web[React web<br/>flow/] -->|/api + Bearer JWT| API[FastAPI<br/>backend/app]
-  Mobile[Flutter app<br/>mobile/ - planned] -->|/api + Bearer JWT| API
+  Mobile[Flutter seller app<br/>mobile/] -->|/api + Bearer JWT| API
   API --> DB[(MySQL 8)]
   API --> Store[(Photos<br/>uploads/ or Cloudinary)]
   API -.->|vision draft| OpenAI
@@ -19,7 +19,7 @@ flowchart LR
 | Part | Responsibility | Lives in | Talks to |
 |---|---|---|---|
 | Web app | all buyer, seller and admin screens | `flow/src/` | API, Razorpay Checkout |
-| Mobile app (planned) | seller: login, camera post, listings, orders | `mobile/` | API |
+| Mobile app | seller: login, camera post (AI draft), my listings, my orders (+ mark picked up) | `mobile/lib/` | API |
 | API | rules: auth, roles, pricing, orders, payments, impact | `backend/app/` | DB, storage, OpenAI, Razorpay |
 | Routers | HTTP endpoints, one file per area | `backend/app/routers/` | services, models |
 | Services | business logic (money, ai, pricing, matching, payments, impact, notifications) | `backend/app/services/` | models, external APIs |
@@ -43,4 +43,4 @@ flowchart LR
 - **New endpoint:** `backend/app/routers/<area>.py` → `include_router` in `main.py`; schemas in `schemas/<area>.py` (extend `CamelModel`); logic in `services/`; tests in `backend/tests/test_<area>.py`.
 - **Schema change:** model → `alembic revision --autogenerate` → review → test (see `backend-schema.md`).
 - **New web page:** `flow/src/pages/<Role><Name>.jsx`, route in `App.jsx`, API calls via `src/api/`, styles in the matching `global.css` section.
-- **Mobile:** `mobile/lib/screens/`, `mobile/lib/api/`.
+- **Mobile:** screens in `mobile/lib/screens/`, every API call in `mobile/lib/api/api_client.dart`, tests in `mobile/test/` (MockClient), the live journey in `mobile/test/live_api_test.dart`.

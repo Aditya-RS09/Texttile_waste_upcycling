@@ -124,7 +124,7 @@ Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dr
   - [ ] `flutter analyze` and `flutter test` clean
   - [ ] runs in Chrome/macOS against the local API
   - [ ] the same seller account sees the same lots on web and mobile
-- **Status:** not started
+- **Status:** done, PR open (see `features/2026-10-28-flutter-seller-app.md`)
 
 ---
 ## Lane D: ship
