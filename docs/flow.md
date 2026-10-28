@@ -19,8 +19,12 @@ Failure handling: no/invalid/expired token → 401 with `WWW-Authenticate: Beare
 
 ## Seller posts a lot (API side, Phase 1)
 1. `routers/uploads.py` → `upload_photo()` reads at most 5 MB + 1 byte, then calls `services/storage.py` → `save_photo()`. That validates the header and the decoded format, fixes EXIF rotation, writes a 1024 px JPEG + a 400 px thumbnail, and computes the dominant-colour swatch. It returns `{photoUrl, thumbUrl, swatch}`.
-2. _(Phase 2 inserts `/ai/describe` here.)_
-3. `routers/listings.py` → `create_listing()` checks `is_our_photo()`, converts ₹ to paise (`services/money.py`), stores the lot + primary `ListingPhoto`, and returns `to_listing_out()` (camelCase, `ListingCard` shape).
+2. `routers/ai.py` → `describe_lot()` → `services/ai_service.py` → `describe()`.
+   - With a key, `_call_openai()` sends the stored JPEG + the seller's details via `responses.parse(text_format=AIListingDraft)`.
+   - The result is tidied and its price clamped by `services/pricing.py` → `suggest_price()`.
+   - No key, an error or a refusal → `_fallback()` (rule-based).
+   - The draft is signed by `services/draft_tokens.py` → `sign_draft()` and returned with `draftToken`.
+3. `routers/listings.py` → `create_listing()` checks `is_our_photo()`, verifies `aiDraftToken` (`read_draft()` → `ai_raw`, `kept_unedited()` → `ai_kept`), converts ₹ to paise (`services/money.py`), stores the lot + primary `ListingPhoto`, and returns `to_listing_out()` (camelCase, `ListingCard` shape).
 
 Failure handling: a bad file → 413/415 with a readable `detail`; a photo URL we didn't issue → 422; a non-seller → 403.
 

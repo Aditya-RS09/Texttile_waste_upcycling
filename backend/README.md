@@ -3,7 +3,7 @@
 The API for PRJ_53, *Textile Waste Upcycling Network for Small Garment Units*.
 The React app (`../flow`) and the Flutter app both talk to this. The full feature checklist is in [`../docs/BACKEND_PLAN.md`](../docs/BACKEND_PLAN.md).
 
-**Status:** auth, photo upload and listings (browse, CRUD, saves) are done. AI, orders, Razorpay, logistics, impact and dashboards are next (see `docs/implementation-plan.md`).
+**Status:** auth, photo upload, listings (browse, CRUD, saves) and the AI draft (OpenAI or rule-based fallback) are done. Orders, Razorpay, logistics, impact and dashboards are next (see `docs/implementation-plan.md`).
 
 ## Run it
 
@@ -61,6 +61,10 @@ app/
   routers/listings.py browse / mine / detail / create / edit / withdraw, save + /api/saved
   services/money.py  rupees <-> paise, order amount / 5% fee / payout
   services/storage.py where photos live (local uploads/ now; swap for Cloudinary later)
+  routers/ai.py      POST /api/ai/describe (seller): photo + weight/fibre/colour -> priced draft
+  services/ai_service.py   OpenAI vision call (structured output) + rule-based fallback
+  services/pricing.py      reference price x grade, clamps the AI's price
+  services/draft_tokens.py signs drafts so `ai_kept` can't be faked
 alembic/             migrations (0001 = initial schema)
 scripts/seed.py      demo data, ported from flow/src/data/*.js
 tests/

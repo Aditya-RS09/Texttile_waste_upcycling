@@ -29,12 +29,19 @@ from app.models import (
     PaymentStatus,
     PayoutStatus,
     QualityGrade,
+    ReferencePrice,
     User,
     UserRole,
     WeightClass,
 )
 from app.services.money import order_amounts, rupees_to_paise
+from app.services.pricing import DEFAULT_PROFILES, OTHER_PROFILE
 from scripts.seed_data import DEMO_PASSWORD, LISTINGS, ORDERS, USERS
+
+REFERENCE_SOURCE_TBD = (
+    "PLACEHOLDER: scrap price from the Review-1 demo lots; new-fabric price and CO2 "
+    "factor need a cited source before the viva"
+)
 
 # the happy path an order moves along; used to back-fill its timeline
 STATUS_FLOW = [
@@ -179,6 +186,20 @@ def seed(db: Session) -> None:
             listing.reserved_until = _utcnow() + timedelta(minutes=15)
         else:
             listing.status = ListingStatus.sold
+
+    # Reference prices: the grade-B scrap price comes from services/pricing.py so there is
+    # one source of truth. New-fabric price and CO2 factor stay 0 until a cited source is
+    # supplied; the dashboards show "not available" for 0 rather than an invented number.
+    for profile in [*DEFAULT_PROFILES.values(), OTHER_PROFILE]:
+        db.add(
+            ReferencePrice(
+                fibre=profile.name,
+                base_scrap_price_per_kg_paise=profile.base_price_rupees * 100,
+                new_fabric_price_per_kg_paise=0,
+                co2_factor_kg_per_kg=Decimal("0"),
+                source=REFERENCE_SOURCE_TBD,
+            )
+        )
 
 
 def main() -> None:

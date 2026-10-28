@@ -103,6 +103,12 @@ def is_our_photo(url: str) -> bool:
     return (Path(settings.upload_dir) / url.removeprefix("/uploads/")).is_file()
 
 
+def read_photo(url: str) -> bytes:
+    """Bytes of a photo we stored (the 1024 px JPEG), e.g. to send to the AI.
+    Callers must check is_our_photo(url) first."""
+    return (Path(settings.upload_dir) / url.removeprefix("/uploads/")).read_bytes()
+
+
 def thumb_url_for(url: str | None) -> str | None:
     if url and _OUR_URL.fullmatch(url):
         return url.removesuffix(".jpg") + "_thumb.jpg"

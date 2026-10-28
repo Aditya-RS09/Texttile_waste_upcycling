@@ -2,6 +2,28 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · AI drafts: rules decide the price, signed drafts measure "AI kept"
+- Context: Phase 2. The AI suggests a listing and a price; the PPT promises "85% of AI descriptions kept without editing".
+- Options:
+  - Price: trust the model, or clamp it with a reference table.
+  - Measuring "kept": trust a flag the browser sends, store drafts in a new table, or sign the draft.
+  - Model: hard-code it, or make it a setting.
+- Decision:
+  - Price = reference price × grade (A 1.15 / B 1.00 / C 0.70); the AI may move it within 0.5–1.75×, otherwise it's clamped and flagged.
+  - The draft is returned as a JWT signed with a separate key (JWT secret + `:ai-draft`); publish verifies it and compares title + description.
+  - The model is set by `OPENAI_MODEL` (default `gpt-5.5`, from the SDK docs).
+  - New-fabric price and CO₂ factor are seeded as 0 (PLACEHOLDER), not invented.
+- Why:
+  - Clamping keeps prices explainable in the viva and protects against a misread photo.
+  - Signing makes the 85% metric tamper-proof with no extra table.
+  - A different key means a draft token can never authenticate.
+  - Model names and prices change, so it's a setting.
+  - Zeros are honest until Aditya supplies citations.
+- Revisit:
+  - the band, if real AI prices are routinely clamped
+  - the default model, once a key is available to test
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · Listings: soft withdraw, login-only browse, photos only from our uploads
 - Context: Phase 1 listings API.
 - Options for removing a lot: hard delete vs a `withdrawn` status. For browse: public vs logged-in only. For photos: any URL vs only URLs this server stored.

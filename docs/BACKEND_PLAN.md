@@ -49,7 +49,7 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 
 ### Listings
 - [x] `POST /api/uploads/photo` → `{photoUrl}`: check type/size (≤ 5 MB), re-encode with Pillow, save via a `storage.save()` interface (local `uploads/` in dev, Cloudinary/S3 in prod)
-- [ ] `POST /api/ai/describe` → AI draft (see §4.5)
+- [x] `POST /api/ai/describe` → AI draft (see §4.5); publish records `ai_kept` via the signed `aiDraftToken`
 - [x] `POST /api/listings`: publish a draft (`ai_kept` and buyer notifications come in Phases 2 and 5)
 - [x] `GET /api/listings?fibre=&weightClass=&grade=&sort=&q=&page=`: browse (`live` only)
 - [x] `GET /api/listings/{id}`: detail, `views += 1`

@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     # Week 2: AI + payments
     openai_api_key: str | None = None
+    # any vision-capable model your key can use; check the OpenAI dashboard for current names/prices
+    openai_model: str = "gpt-5.5"
+    ai_timeout_seconds: float = 20  # after this the seller gets the rule-based draft instead
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
     razorpay_webhook_secret: str | None = None
