@@ -22,8 +22,8 @@ const NAV = {
   buyer: [
     { group: 'Main', items: [
       { icon: '▦', label: 'Dashboard',    to: '/buyer' },
-      { icon: '⌕', label: 'Browse fabric',to: null },
-      { icon: '♡', label: 'Saved lots',   to: null },
+      { icon: '⌕', label: 'Browse fabric',to: '/buyer/browse' },
+      { icon: '♡', label: 'Saved lots',   to: '/buyer/saved' },
     ]},
     { group: 'Business', items: [
       { icon: '↻', label: 'My orders',    to: null },

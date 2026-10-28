@@ -1,27 +1,16 @@
 import { useAuth } from '../context/AuthContext.jsx'
 import { BUYER_SUMMARY, BUYER_CHART, BUYER_ACTIVITY } from '../data/dashboard.js'
-import { LISTINGS } from '../data/listings.js'
 import { ORDERS, STATUS_LABELS, PAYMENT_LABELS } from '../data/orders.js'
 
 import GlassButton from '../components/GlassButton.jsx'
 import StatCard from '../components/StatCard.jsx'
-import ListingCard from '../components/ListingCard.jsx'
+import MatchedLots from '../components/MatchedLots.jsx'
 import BarChart from '../components/BarChart.jsx'
 import Badge from '../components/Badge.jsx'
 
 export default function BuyerDashboard() {
   const { user } = useAuth()
   const b = BUYER_SUMMARY
-
-  // "matched for you" = live lots whose tags overlap what this buyer likes
-  const interests = user.interests ?? ['cotton']
-  const matched = LISTINGS
-    .filter((l) => l.status === 'live')
-    .filter((l) => l.tags.some((t) => interests.includes(t)))
-    .slice(0, 3)
-
-  // fall back to any live lots if the demo buyer has no interests set
-  const shown = matched.length ? matched : LISTINGS.filter((l) => l.status === 'live').slice(0, 3)
 
   const myOrders = ORDERS.filter((o) => o.buyer.name === user.name)
 
@@ -43,8 +32,8 @@ export default function BuyerDashboard() {
           </div>
 
           <div className="row wrap">
-            <GlassButton variant="primary" size="lg">⌕ Browse fabric</GlassButton>
-            <GlassButton variant="clear" size="lg">My saved lots</GlassButton>
+            <GlassButton as="link" to="/buyer/browse" variant="primary" size="lg">⌕ Browse fabric</GlassButton>
+            <GlassButton as="link" to="/buyer/saved" variant="clear" size="lg">My saved lots</GlassButton>
           </div>
         </div>
       </section>
@@ -76,29 +65,8 @@ export default function BuyerDashboard() {
         {/* ---------- LEFT COLUMN ---------- */}
         <div className="col" style={{ gap: 'var(--s5)' }}>
 
-          {/* matched for you */}
-          <div className="card card--flush">
-            <div className="card-head">
-              <div>
-                <h4 className="card-title">Matched for you</h4>
-                <p className="text-xs text-muted">
-                  Based on {interests.join(' · ')}
-                </p>
-              </div>
-              <button className="btn btn--link">See all →</button>
-            </div>
-            <div className="card-body">
-              <div className="grid-3">
-                {shown.map((l) => (
-                  <ListingCard
-                    key={l.id}
-                    listing={l}
-                    action={<GlassButton variant="primary" size="sm">Buy</GlassButton>}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+          {/* matched for you (live: /listings/matched with reasons + 👍/👎) */}
+          <MatchedLots />
 
           {/* my orders */}
           <div className="card card--flush">

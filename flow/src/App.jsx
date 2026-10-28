@@ -7,6 +7,9 @@
        /seller/listings             my listings (?status=&q=&page=)
        /seller/listings/:id/edit    edit one lot
      /buyer             BUYER  dashboard  (bag/toy makers who BUY it)
+       /buyer/browse                browse live lots (?fibre=&weightClass=&grade=&q=&sort=&page=)
+       /buyer/listings/:id          one lot: save, buy (checkout)
+       /buyer/saved                 saved lots
      /admin             ADMIN  overview   (verifies units, runs deliveries)
      anything else      your own dashboard, or /login if logged out
 
@@ -30,6 +33,9 @@ import AdminHome from './pages/AdminHome.jsx'
 import SellerPost from './pages/SellerPost.jsx'
 import SellerListings from './pages/SellerListings.jsx'
 import SellerListingEdit from './pages/SellerListingEdit.jsx'
+import BuyerBrowse from './pages/BuyerBrowse.jsx'
+import ListingDetail from './pages/ListingDetail.jsx'
+import BuyerSaved from './pages/BuyerSaved.jsx'
 
 /* "/" and unknown URLs land on the right place for whoever is (or isn't) logged in */
 function HomeRedirect() {
@@ -74,6 +80,9 @@ export default function App() {
       {/* ---------- buyer side (buys fabric) ---------- */}
       <Route path="/buyer" element={<RoleArea role="buyer" />}>
         <Route index element={<BuyerDashboard />} />
+        <Route path="browse" element={<BuyerBrowse />} />
+        <Route path="listings/:id" element={<ListingDetail />} />
+        <Route path="saved" element={<BuyerSaved />} />
       </Route>
 
       {/* ---------- admin side (verifies units, drives simulated delivery) ---------- */}

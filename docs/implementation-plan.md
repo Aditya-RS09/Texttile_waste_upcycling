@@ -178,6 +178,7 @@ Everything backend and mobile is merged. What's left is the web app (it still sh
 - Checkout: `POST /orders` → the server says the mode. `razorpay`: load Checkout.js on demand → `POST /payments/verify`. `simulated`: an honest "Simulated payment" dialog → `POST /payments/simulate` (success or failure). Closing it leaves the order unpaid, with a countdown to the reservation end. 409 → "Someone just bought this" + refresh.
 - `/buyer/saved`: saved lots, unsave, sold ones marked.
 - **Checks:** filter + sort + search combined; buy → paid in simulated mode; a second buyer gets "just sold"; 360 px.
+- **Status:** done, PR open (see `features/2026-10-28-web-buyer-screens.md`)
 
 ### Phase 9 detail: orders, money, impact, live dashboards
 - Backend: `GET /api/impact` → totals, by fibre, by month and recent records, from `impact_records` only (role-scoped); tests.

@@ -2,9 +2,9 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** the "one go" plan for all remaining work (`implementation-plan.md` → "Remaining work"). PRs #1–#9 are merged. Phase 7 (web seller screens) is done in its PR. Next: Phase 8 → 9 → 10 → 12, each a stacked PR.
-- **Done:** backend Phases 1–5, Flutter Phase 11, web Phase 6 (+ its browser checks, which found and fixed a 360 px overflow), web Phase 7.
-- **Next step:** Phase 8 (Browse, Listing detail, Saved, Checkout) on branch `web/buyer-screens`, stacked on `web/seller-screens`.
+- **Working on:** the "one go" plan for all remaining work (`implementation-plan.md` → "Remaining work"). PRs #1–#9 are merged. Phases 7 (seller screens, PR #10) and 8 (buyer screens) are done in their PRs. Next: Phase 9 → 10 → 12, each a stacked PR.
+- **Done:** backend Phases 1–5, Flutter Phase 11, web Phase 6 (+ its browser checks, which found and fixed a 360 px overflow), web Phases 7 and 8.
+- **Next step:** Phase 9 (orders, earnings, payments, impact, live dashboards) on `web/orders-money`, stacked on `web/buyer-screens`.
 - **Blocked on / open questions:**
   - Confirm or edit `constraints.md` (draft).
   - Phase 12 items that need you: real MySQL, hosting accounts + deploy OK, Razorpay test keys, OpenAI key, a real phone for the APK.
