@@ -30,7 +30,7 @@ Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dr
   - [ ] mocked AI error → fallback draft
   - [ ] an absurd AI price gets clamped
   - [ ] `ai_kept` is true only when the title and description weren't edited
-- **Status:** not started
+- **Status:** done, PR open (see `features/2026-10-28-ai-describe.md`)
 
 ## Phase 3: Orders + payments
 - **Goal:** buy a lot safely; "0 false PAID".

@@ -38,6 +38,7 @@ from app.schemas.listing import (
     SaveOut,
     SortOption,
 )
+from app.services.draft_tokens import kept_unedited, read_draft
 from app.services.money import order_amounts, paise_to_rupees, rupees_to_paise
 from app.services.storage import is_our_photo, thumb_url_for
 
@@ -258,6 +259,15 @@ def create_listing(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, PHOTO_NOT_OURS)
 
     low, high = body.price_range if body.price_range else (None, None)
+
+    # "AI descriptions kept without editing" (PPT target 85%): compare against the
+    # server-signed draft. No token, or a forged/expired/other seller's one -> not counted.
+    ai_raw, ai_kept = None, None
+    if body.ai_draft_token:
+        draft = read_draft(body.ai_draft_token, seller.id)
+        if draft is not None:
+            ai_raw, ai_kept = draft, kept_unedited(draft, body.title, body.description)
+
     listing = Listing(
         seller_id=seller.id,
         title=body.title.strip(),
@@ -278,6 +288,8 @@ def create_listing(
         good_for=body.good_for or [],
         best_buyers=body.best_buyers or [],
         status=ListingStatus(body.status),
+        ai_raw=ai_raw,
+        ai_kept=ai_kept,
     )
     listing.photos.append(ListingPhoto(url=body.photo_url, is_primary=True))
     db.add(listing)

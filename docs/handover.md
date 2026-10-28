@@ -2,12 +2,12 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** Phase 1 (listings core) is done and its PR is open. Phase 6 (web API + real auth) is proposed as a separate session (card `web-api-auth`).
+- **Working on:** Phase 2 (AI describe + pricing) is done and its PR is open (stacked on Phase 1). Phase 6 is in PR #4 and still needs its browser checks.
 - **Done:**
   - PR #1 (merged 17 Oct): backend scaffold, all tables, auth, seed, 16 tests, `BACKEND_PLAN.md`, `REVIEW_NOTES.md`
   - PR #2 (open): planning + living docs; implementation plan approved 28 Oct
   - Phase 1 (PR open, branched from PR #2): photo upload + listings browse/CRUD/saves, 38 tests passing
-- **Next step:** Phase 2 (AI describe + pricing), after checking the `openai` v3 SDK API in Context7. Phase 6 can run alongside it.
+- **Next step:** Phase 3 (orders + Razorpay/simulated payments). Also outstanding: the playwright-cli checks for PR #4, and a real-key OpenAI test once a key exists.
 - **Blocked on / open questions:**
   - Confirm or edit `constraints.md` (draft).
   - Hosting accounts (Railway/Vercel?) for Phase 12.
@@ -25,7 +25,12 @@ _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
 ## Session log
 _Newest first. One short entry per session._
 
-### 2026-10-28 (later) · claude-opus-5-5
+### 2026-10-28 (Phase 2) · claude-opus-5-5
+- **What changed:** `/api/ai/describe` with an OpenAI structured-output call + rule-based fallback; pricing guardrails; signed draft tokens → `ai_kept` on publish; seeded `reference_prices`; 17 new tests (55 total).
+- **Why:** the core "one photo → priced listing" feature, working without keys, with an honest "AI kept" metric.
+- **Left unfinished:** a real OpenAI call (no key here). Reference new-fabric prices and CO₂ factors are 0 until cited sources exist.
+
+### 2026-10-28 (Phase 1 + 6) · claude-opus-5-5
 - **What changed:** Phase 1: `services/storage.py`, `routers/uploads.py`, `routers/listings.py`, `schemas/listing.py`, 22 new tests; updated flow.md, decisions.md, BACKEND_PLAN.md and backend/README.md.
 - **Why:** unblocks the Post scrap / Browse / My listings / Saved screens and the Flutter app.
 - **Left unfinished:** Phase 6 is waiting as a session card for you to start. Phase 2 is next here.

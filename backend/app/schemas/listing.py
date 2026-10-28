@@ -121,6 +121,9 @@ class ListingIn(_ListingFields):
     price_per_kg: Decimal = Field(gt=0, le=100000, max_digits=8, decimal_places=2)
     photo_url: str
     status: Literal["draft", "live"] = "live"
+    # the draftToken from /api/ai/describe, if the seller generated a draft;
+    # lets the server record whether the AI's title + description were kept
+    ai_draft_token: str | None = Field(None, max_length=20000)
 
 
 class ListingUpdate(_ListingFields):
