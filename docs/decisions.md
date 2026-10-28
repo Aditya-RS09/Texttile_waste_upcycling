@@ -2,6 +2,22 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Web screens: no new libraries, native dialog, drafts survive navigation
+- Context: Phases 7–10 add about 15 web pages in a few days. The global rules say to ask before adding big dependencies.
+- Options:
+  - UI kit / form library / data-fetching library, or plain React with small local helpers.
+  - Modals: a library, or the browser's `<dialog>`.
+  - Unsaved post: block navigation (needs a router rewrite to `createBrowserRouter`), or keep the draft in `sessionStorage`.
+  - Web tests: add Vitest + Testing Library, or `vite build` + scripted playwright-cli checks.
+- Decision: plain React + `useApi`/`format`/`labels` helpers; `<dialog>` with `showModal()`; `sessionStorage` draft restore + a `beforeunload` warning; playwright-cli checks recorded in each feature doc.
+- Why:
+  - Zero new dependencies, and every helper is a short file Aditya can read in the viva.
+  - `<dialog>` gives focus trapping and Esc for free.
+  - Restoring the draft is kinder than a "you'll lose your work" prompt, and needs no router change.
+  - Browser checks exercise the real API, which a mocked unit test wouldn't.
+- Revisit: add Vitest if the web logic grows beyond what the browser checks cover.
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · Flutter app: no state library, injectable client, semantics always on for web
 - Context: Phase 11, a five-screen seller app built in a day that must be testable without a device.
 - Options:

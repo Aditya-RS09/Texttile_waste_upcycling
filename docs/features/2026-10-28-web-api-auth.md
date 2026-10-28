@@ -1,6 +1,6 @@
 # Feature: Web app on the real API + real auth (Phase 6)
 
-_Started 2026-10-28 · claude-opus-5-5 · Status: code done, browser checks pending_
+_Started 2026-10-28 · claude-opus-5-5 · Status: ✅ merged (PR #4); browser checks done 2026-10-28_
 
 ## Goal
 The React app logs in and signs up against FastAPI instead of fake data, and gains the shared plumbing every later screen needs.
@@ -22,14 +22,15 @@ The React app logs in and signs up against FastAPI instead of fake data, and gai
 
 ## Test checklist
 - [x] `npm run build` passes
-- [ ] playwright-cli checks with screenshots:
-  - signup → dashboard
-  - logout → login
-  - a wrong password shows the server message
-  - refresh keeps the session
-  - "keep me logged in" off → the session ends when the browser closes
-  - the admin lands on `/admin`
-  - no horizontal scroll at 360 px
+- [x] playwright-cli checks (run 2026-10-28 against a freshly seeded API, Chrome):
+  - [x] signup (buyer, 2 steps) → `/buyer` "Welcome back, Check Bags Co", token in localStorage
+  - [x] refresh keeps the session
+  - [x] logout → `/login`, token removed
+  - [x] a wrong password shows the server's "Wrong email or password."
+  - [x] "keep me logged in" off → token in sessionStorage only
+  - [x] the admin lands on `/admin`; a buyer opening `/seller` or an unknown URL lands on `/buyer`
+  - [x] a bad token → `/login` with "Your session ended. Please log in again."
+  - [x] no horizontal scroll at 360 px on login, signup and all 3 dashboards. **Bug found and fixed:** the seller and buyer dashboards were 544 px wide on a 360 px phone, because grid columns don't shrink below their content and the orders table pushed the left column out. Fix: `.dash-split > * { min-width: 0 }` in `global.css` (shipped with Phase 7).
 
 ## Rollback
 Revert the PR. No backend change.

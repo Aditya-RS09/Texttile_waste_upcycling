@@ -83,6 +83,14 @@ def _like(word: str) -> str:
     return f"%{word}%"
 
 
+def _match_words(stmt, q: str):
+    """Every word must appear somewhere ("blue cotton" = blue AND cotton)."""
+    for word in q.lower().split()[:6]:
+        pattern = _like(word)
+        stmt = stmt.where(or_(*(func.lower(c).like(pattern, escape="/") for c in SEARCH_COLUMNS)))
+    return stmt
+
+
 def _load(db: Session, listing_id: int) -> Listing:
     listing = db.scalar(
         select(Listing)
@@ -199,16 +207,14 @@ def browse(
     if grade:
         stmt = stmt.where(Listing.quality_grade == grade)
     if q:
-        # every word must appear somewhere ("blue cotton" = blue AND cotton)
-        for word in q.lower().split()[:6]:
-            pattern = _like(word)
-            stmt = stmt.where(or_(*(func.lower(c).like(pattern, escape="/") for c in SEARCH_COLUMNS)))
+        stmt = _match_words(stmt, q)
     return _page(db, stmt, ORDER_BY[sort], page, page_size, user)
 
 
 @router.get("/listings/mine", response_model=ListingPage)
 def my_listings(
     status_filter: ListingStatus | None = Query(None, alias="status"),
+    q: str | None = Query(None, max_length=100, description="same word search as browse (the seller's top-bar search)"),
     page: int = Query(1, ge=1),
     page_size: int = Query(24, ge=1, le=48, alias="pageSize"),
     seller: User = Depends(require_role(UserRole.seller)),
@@ -218,6 +224,8 @@ def my_listings(
     stmt = select(Listing).where(Listing.seller_id == seller.id)
     if status_filter:
         stmt = stmt.where(Listing.status == status_filter)
+    if q:
+        stmt = _match_words(stmt, q)
     return _page(db, stmt, ORDER_BY["newest"], page, page_size, seller)
 
 
