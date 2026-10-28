@@ -2,12 +2,12 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** Phase 3 (orders + payments) is done and its PR is open (stacked on Phase 2 → 1 → docs). Phase 6 is in PR #4 and still needs its browser checks.
+- **Working on:** Phase 4 (fulfilment, admin, notifications) is done and its PR is open (stacked on Phase 3 → 2 → 1 → docs). Phase 6 is in PR #4 and still needs its browser checks.
 - **Done:**
   - PR #1 (merged 17 Oct): backend scaffold, all tables, auth, seed, 16 tests, `BACKEND_PLAN.md`, `REVIEW_NOTES.md`
   - PR #2 (open): planning + living docs; implementation plan approved 28 Oct
   - Phase 1 (PR open, branched from PR #2): photo upload + listings browse/CRUD/saves, 38 tests passing
-- **Next step:** Phase 4 (state machine, admin, notifications, contact reveal, refunds). Also outstanding:
+- **Next step:** Phase 5 (impact records on delivery, dashboards, matching, profile, withdraw, CSV). Also outstanding:
   - the playwright-cli checks for PR #4
   - real-key tests for OpenAI and Razorpay (test mode + a public webhook URL)
   - merging the PR stack (#2 → #3 → #5 → Phase 3)
@@ -27,6 +27,16 @@ _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-10-28 (Phase 4) · claude-opus-5-5
+- **What changed:**
+  - order state machine (`order_rules.py`) + `move()`, with gateway refunds, relisting and per-viewer `allowedActions`
+  - contact reveal after payment
+  - notifications service + API, wired into the Phase 3 paths
+  - admin units list + verify
+  - migration 0002; 29 new tests (110 total)
+- **Why:** the brief's "logistics coordination", a working 🔔, and someone (the admin) who runs delivery and refunds.
+- **Left unfinished:** impact records on delivery (Phase 5). The web screens for all of this are Phases 9–10.
 
 ### 2026-10-28 (Phase 3) · claude-opus-5-5
 - **What changed:** orders + payments: atomic 15-min reservation, server-side amounts, a Razorpay/simulated gateway, verify + webhook signature checks, idempotent `mark_paid`, lazy expiry, late-payment handling, role-scoped order reads; 26 new tests (81 total).

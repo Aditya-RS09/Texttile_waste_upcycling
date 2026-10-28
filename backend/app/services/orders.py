@@ -34,6 +34,8 @@ from app.models import (
 from app.schemas.order import OrderDetailOut, OrderEventOut, OrderOut, OrderPage, PartyOut
 from app.services import payments
 from app.services.money import order_amounts, paise_to_rupees
+from app.services.notifications import notify, notify_admins, order_line, rupees
+from app.services.order_rules import allowed_actions, contacts_visible, needs_refund
 from app.services.storage import thumb_url_for
 
 log = logging.getLogger("reweave.orders")
@@ -99,6 +101,10 @@ def release_expired_reservations(db: Session) -> int:
             order.payment_status = PaymentStatus.failed
             order.cancelled_at = now
             _event(order, OrderStatus.cancelled, "Payment not received in time, so the lot went back on sale")
+            notify(db, order.buyer_id, "order", "⌛", f"{order.code} cancelled: payment not received in time",
+                   f"{order.listing.title} went back on sale", "warn")
+            notify(db, order.seller_id, "order", "↺", f"{order.listing.code} is back on sale",
+                   f"The buyer didn't pay for {order.code} in time")
     if expired_ids:
         db.commit()
     return released
@@ -144,6 +150,8 @@ def place_order(db: Session, buyer: User, listing_id: int) -> tuple[Order, Payme
     db.add(order)
     db.flush()  # gives the order its id, needed for the gateway receipt
     _event(order, OrderStatus.placed, f"Order placed; lot held for {settings.reservation_minutes} minutes", buyer.id)
+    notify(db, listing.seller_id, "order", "🛒", f"New order {order.code} for {listing.code}",
+           f"{buyer.name} · awaiting payment")
 
     try:
         gateway_order_id = payments.create_gateway_order(
@@ -208,6 +216,7 @@ def mark_paid(
         )
         order.status = OrderStatus.paid
         _event(order, OrderStatus.paid, f"Payment received ({method or 'online'})", order.buyer_id)
+        _notify_paid(db, order)
 
     elif order.status is OrderStatus.cancelled:
         # the hold expired before the money arrived; take the lot back if nobody else did
@@ -219,8 +228,13 @@ def mark_paid(
             order.status = OrderStatus.paid
             order.cancelled_at = None
             _event(order, OrderStatus.paid, "Payment arrived after the hold expired; the lot was still available")
+            _notify_paid(db, order)
         else:
             _event(order, OrderStatus.cancelled, "Paid after the lot was sold to someone else; refund needed")
+            notify(db, order.buyer_id, "payment", "⚠", f"Your payment for {order.code} will be refunded",
+                   "The lot sold before your payment arrived", "warn")
+            notify_admins(db, "refund", "⚠", f"{order.code} needs a refund",
+                          f"{order.buyer.name} · {rupees(order.amount_paise)}", "bad")
             db.commit()
             raise OrderError(409, "This lot was sold to someone else before your payment arrived. "
                                   "Your payment will be refunded.")
@@ -236,8 +250,16 @@ def mark_failed(db: Session, payment: Payment, raw_event: dict | None = None) ->
             payment.raw_event = raw_event
         if order.status is OrderStatus.placed:
             _event(order, OrderStatus.placed, "Payment attempt failed; the buyer can try again")
+            notify(db, order.buyer_id, "payment", "⚠", f"Payment failed for {order.code}",
+                   "You can try again before the hold ends", "warn")
         db.commit()
     return order
+
+
+def _notify_paid(db: Session, order: Order) -> None:
+    notify(db, order.seller_id, "payment", "💰", f"Payment received for {order.code}", order_line(order), "ok")
+    notify(db, order.buyer_id, "payment", "💳", f"Payment of {rupees(order.amount_paise)} confirmed",
+           f"{order.code} · {order.method or 'Online'}", "ok")
 
 
 # ---------------------------------------------------------------- reading orders
@@ -274,11 +296,20 @@ def list_orders_for(db: Session, user: User, status: OrderStatus | None, page: i
         stmt.options(*_load_options()).order_by(Order.placed_at.desc(), Order.id.desc())
         .limit(page_size).offset((page - 1) * page_size)
     ).all()
-    return OrderPage(items=[to_order_out(o) for o in orders], total=total, page=page, page_size=page_size,
+    return OrderPage(items=[to_order_out(o, user) for o in orders], total=total, page=page, page_size=page_size,
                      pages=max(1, math.ceil(total / page_size)))
 
 
-def to_order_out(order: Order) -> OrderOut:
+def _party(user: User, show_contact: bool, pickup: bool = False) -> PartyOut:
+    if not show_contact:
+        return PartyOut(id=user.id, name=user.name, city=user.city)
+    return PartyOut(id=user.id, name=user.name, city=user.city, phone=user.phone, email=user.email,
+                    pickup_address=user.pickup_address if pickup else None)
+
+
+def to_order_out(order: Order, viewer: User) -> OrderOut:
+    """`viewer` decides what's revealed (contacts after payment) and which actions are offered."""
+    show_contact = contacts_visible(order, viewer)
     listing = order.listing
     photo = next((p for p in listing.photos if p.is_primary), None)
     paid = next((p for p in order.payments if p.status is PaymentStatus.paid), None)
@@ -295,8 +326,8 @@ def to_order_out(order: Order) -> OrderOut:
         amount=paise_to_rupees(order.amount_paise),
         platform_fee=paise_to_rupees(order.platform_fee_paise),
         payout=paise_to_rupees(order.payout_paise),
-        buyer=PartyOut(id=order.buyer.id, name=order.buyer.name, city=order.buyer.city),
-        factory=PartyOut(id=order.seller.id, name=order.seller.name, city=order.seller.city),
+        buyer=_party(order.buyer, show_contact),
+        factory=_party(order.seller, show_contact, pickup=True),
         status=order.status,
         payment=order.payment_status,
         payout_status=order.payout_status,
@@ -305,9 +336,11 @@ def to_order_out(order: Order) -> OrderOut:
         placed_on=order.placed_at.date().isoformat(),
         delivered_on=order.delivered_at.date().isoformat() if order.delivered_at else None,
         reserved_until=_aware(listing.reserved_until) if order.status is OrderStatus.placed else None,
+        needs_refund=needs_refund(order),
+        allowed_actions=allowed_actions(order, viewer),
     )
 
 
-def to_order_detail(order: Order) -> OrderDetailOut:
+def to_order_detail(order: Order, viewer: User) -> OrderDetailOut:
     events = [OrderEventOut(status=e.status, note=e.note, at=_aware(e.created_at)) for e in order.events]
-    return OrderDetailOut(**to_order_out(order).model_dump(), events=events)
+    return OrderDetailOut(**to_order_out(order, viewer).model_dump(), events=events)

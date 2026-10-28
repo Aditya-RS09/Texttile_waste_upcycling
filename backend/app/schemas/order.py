@@ -20,7 +20,10 @@ class PartyOut(CamelModel):
     id: int
     name: str
     city: str
-    # phone / pickup address are revealed after payment in Phase 4
+    # revealed to the other party only while the order is paid / moving (services/order_rules.py)
+    phone: str | None = None
+    email: str | None = None
+    pickup_address: str | None = None  # the factory's; null for buyers
 
 
 class OrderEventOut(CamelModel):
@@ -52,6 +55,13 @@ class OrderOut(CamelModel):
     placed_on: str
     delivered_on: str | None
     reserved_until: datetime | None  # only while awaiting payment
+    needs_refund: bool = False       # cancelled but money was taken; an admin must refund
+    allowed_actions: list[OrderStatus] = []  # moves *this viewer* can make now -> the buttons to show
+
+
+class StatusChangeIn(CamelModel):
+    status: OrderStatus
+    note: str | None = Field(None, max_length=255)
 
 
 class OrderDetailOut(OrderOut):

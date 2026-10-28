@@ -45,7 +45,7 @@ def create_gateway_order(amount_paise: int, receipt: str, notes: dict[str, str])
             }
         )
     except Exception as exc:  # network, bad keys, Razorpay outage
-        raise GatewayError(str(exc)) from exc
+        raise GatewayError(str(exc) or type(exc).__name__) from exc
     return order["id"]
 
 
@@ -68,3 +68,19 @@ def webhook_signature_ok(raw_body: bytes, signature: str | None) -> bool:
 
 def simulated_payment_id() -> str:
     return f"sim_pay_{uuid.uuid4().hex[:14]}"
+
+
+def refund_payment(payment_id: str, amount_paise: int, receipt: str) -> str:
+    """Full refund. Returns the refund id. Simulated payments (and simulated mode) get a
+    sim_rfnd_ id; real ones call Razorpay's refund API in test mode."""
+    if not settings.razorpay_enabled or payment_id.startswith("sim_pay_"):
+        return f"sim_rfnd_{uuid.uuid4().hex[:14]}"
+
+    import razorpay
+
+    client = razorpay.Client(auth=(settings.razorpay_key_id, settings.razorpay_key_secret))
+    try:
+        refund = client.payment.refund(payment_id, {"amount": amount_paise, "speed": "normal", "receipt": receipt})
+    except Exception as exc:
+        raise GatewayError(str(exc) or type(exc).__name__) from exc
+    return refund["id"]

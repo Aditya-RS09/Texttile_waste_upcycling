@@ -46,6 +46,15 @@ Failure handling:
 - bad signature → 400 and nothing changes
 - a stranger's order → 404
 
+## An order moves after payment (API side, Phase 4)
+1. `routers/orders.py` → `change_status()` → `services/orders.py` → `get_order_for()` (party or admin, else 404).
+2. `services/fulfilment.py` → `move()`:
+   - `order_rules.check_move()` (409 illegal / 403 wrong person)
+   - for refunds: `payments.refund_payment()` **first** (502 → nothing changed)
+   - stamps the `*_at` time, puts the lot back on sale where needed (`_put_back_on_sale`)
+   - `_event()` + `_notify()` (`services/notifications.py`), then one commit
+3. The response is `to_order_detail(order, viewer)`, carrying contacts only if `contacts_visible()`, plus `needsRefund` and the viewer's `allowedActions`.
+
 ## Buyer browses (API side, Phase 1)
 1. `routers/listings.py` → `browse()` builds one SELECT: `live` only + optional fibre / weightClass / grade filters + one `LIKE` group per search word across title, description, fibre, colour, weave and tags.
 2. `_page()` counts, applies the sort (`ORDER_BY`, ties broken by id), eager-loads seller + photos, marks `isSaved` for buyers, and returns `{items, total, page, pageSize, pages}`.

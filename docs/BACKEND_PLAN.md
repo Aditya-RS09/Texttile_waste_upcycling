@@ -62,15 +62,15 @@ The files in `flow/src/data/` are the API contract. The backend returns **camelC
 - [x] `POST /api/payments/verify`: check the signature, then mark the order paid
 - [x] `POST /api/payments/webhook`: Razorpay webhook (source of truth, idempotent)
 - [x] `GET /api/orders`: the caller's orders (as buyer or as seller)
-- [ ] `PATCH /api/orders/{id}/status`: state machine
+- [x] `PATCH /api/orders/{id}/status`: state machine
 - [ ] `POST /api/seller/withdraw`: simulated settlement (`payout_status → settled`)
 
 ### Dashboards / misc
 - [ ] `GET /api/seller/summary | chart | activity`
 - [ ] `GET /api/buyer/summary | chart | activity`
 - [ ] `GET /api/public/stats` (Login page numbers)
-- [ ] `GET /api/notifications`, `POST /api/notifications/read`
-- [ ] `PATCH /api/admin/users/{id}/verify`, `PATCH /api/admin/orders/{id}/status` (simulated delivery partner)
+- [x] `GET /api/notifications`, `POST /api/notifications/read`
+- [x] `PATCH /api/admin/users/{id}/verify`, admins move orders with `PATCH /api/orders/{id}/status` (simulated delivery partner); `GET /api/admin/units`
 
 ## 4. Logic to get right
 

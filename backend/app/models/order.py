@@ -47,8 +47,10 @@ class Order(TimestampMixin, Base):
     placed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     paid_at: Mapped[datetime | None] = mapped_column(DateTime)
     picked_up_at: Mapped[datetime | None] = mapped_column(DateTime)
+    in_transit_at: Mapped[datetime | None] = mapped_column(DateTime)
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime)
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime)
 
     listing: Mapped[Listing] = relationship()
     buyer: Mapped[User] = relationship(foreign_keys=[buyer_id])
@@ -80,6 +82,7 @@ class Payment(TimestampMixin, Base):
     )
     method: Mapped[str | None] = mapped_column(String(20))
     raw_event: Mapped[dict | None] = mapped_column(JSON)  # last webhook payload, for debugging
+    razorpay_refund_id: Mapped[str | None] = mapped_column(String(64))  # rfnd_... (or sim_rfnd_...)
 
     order: Mapped[Order] = relationship(back_populates="payments")
 

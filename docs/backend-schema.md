@@ -47,10 +47,15 @@ MySQL 8. Source of truth: `backend/app/models/`. Money is **integer paise**, tim
 | payment_status / payout_status | enum(pending, paid, failed, refunded) / enum(pending, settled) | no | pending | |
 | method | varchar(20) | yes | | UPI / Card / Netbanking / Simulated |
 | placed_at, paid_at, picked_up_at, delivered_at, cancelled_at | datetime | mixed | | |
-| _planned_ in_transit_at, refunded_at | datetime | yes | | Phase 4 |
-- `payments(id, order_id, razorpay_order_id unique, razorpay_payment_id unique, razorpay_signature, amount_paise, status, method, raw_event json)`
+| in_transit_at, refunded_at | datetime | yes | | added in migration 0002 (Phase 4) |
+- `payments(id, order_id, razorpay_order_id unique, razorpay_payment_id unique, razorpay_signature, amount_paise, status, method, raw_event json, razorpay_refund_id)`; `razorpay_refund_id` added in 0002
 - `order_events(id, order_id, status, note, actor_id, created_at)`: the timeline and audit trail
-- Access: the buyer and the seller of an order read it. Status moves follow the state machine (seller: `picked_up`; admin: `in_transit`, `delivered`, `refunded`; server: `paid`, `cancelled`).
+- Access: the buyer and the seller of an order read it (strangers get 404); admins read all. Status moves follow `services/order_rules.py`:
+  - buyer or admin: `placed→cancelled`
+  - seller or admin: `paid→picked_up`
+  - admin only: `→in_transit→delivered`, `paid→refunded`, refund-needed `cancelled→refunded`
+  - server only: `paid` (verified payment), `cancelled` (expired hold)
+- Contact details (phone, email, pickup address) go to the other party only while the order is paid/picked_up/in_transit/delivered.
 
 ### impact_records
 - `id, order_id (unique), seller_id, buyer_id, kg_diverted, co2_avoided_kg, seller_earned_paise, buyer_saved_paise, created_at`
