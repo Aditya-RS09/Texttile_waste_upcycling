@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Badge from './Badge.jsx'
 import { mediaUrl } from '../api/client.js'
+import PhotoImage from './PhotoImage.jsx'
 import { date, kg, rupees } from '../lib/format.js'
 import { ORDER_STATUS, PAYMENT_STATUS, label } from '../lib/labels.js'
 
@@ -38,7 +39,7 @@ export default function OrderList({ orders, role }) {
             </span>
             <span className="row orders-lot">
               <span className="orders-swatch" style={{ background: o.swatch ?? 'var(--line)' }}>
-                {thumb && <img src={thumb} alt="" />}
+                <PhotoImage src={thumb} alt="" loading="lazy" />
               </span>
               <span className="grow">
                 <span className="orders-title">{o.listingTitle}</span>

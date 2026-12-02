@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import api, { apiError, mediaUrl } from '../api/client.js'
+import { uploadListingPhoto } from '../api/listingPhoto.js'
 import useApi from '../hooks/useApi.js'
 import { useToast } from '../components/Toast.jsx'
 import GlassButton from '../components/GlassButton.jsx'
@@ -29,8 +30,10 @@ export default function SellerListingEdit() {
   const [form, setForm] = useState(null)
   const [errors, setErrors] = useState({})
   const [newPhoto, setNewPhoto] = useState(null) // { file, previewUrl }
+  const [uploaded, setUploaded] = useState(null)
+  const [uploadProgress, setUploadProgress] = useState(null)
   const [photoError, setPhotoError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState('')
   const [serverError, setServerError] = useState('')
 
   // fill the form once the lot arrives
@@ -71,13 +74,14 @@ export default function SellerListingEdit() {
       toast.show('Nothing changed.')
       return
     }
-    setBusy(true)
+    setBusy(newPhoto && !uploaded ? 'upload' : 'save')
+    setUploadProgress(null)
     setServerError('')
     try {
       if (newPhoto) {
-        const upload = new FormData()
-        upload.append('file', newPhoto.file)
-        const { data: photo } = await api.post('/uploads/photo', upload)
+        const photo = uploaded ?? await uploadListingPhoto(newPhoto.file, setUploadProgress)
+        setUploaded(photo)
+        setBusy('save')
         body.photoUrl = photo.photoUrl
         body.swatch = photo.swatch
       }
@@ -86,8 +90,24 @@ export default function SellerListingEdit() {
       navigate('/seller/listings')
     } catch (err) {
       setServerError(apiError(err))
-      setBusy(false)
+    } finally {
+      setBusy('')
     }
+  }
+
+  function pickReplacement(file, problem) {
+    setPhotoError(problem)
+    if (problem) return
+    setNewPhoto({ file, previewUrl: URL.createObjectURL(file) })
+    setUploaded(null)
+    setServerError('')
+  }
+
+  function discardReplacement() {
+    setNewPhoto(null)
+    setUploaded(null)
+    setPhotoError('')
+    setServerError('')
   }
 
   return (
@@ -113,14 +133,22 @@ export default function SellerListingEdit() {
       <form className="post-step2" onSubmit={save} noValidate>
         <aside className="card post-photo">
           <PhotoField
-            previewUrl={newPhoto?.previewUrl ?? mediaUrl(lot.photoUrl)}
-            disabled={!editable || busy}
+            previewUrl={newPhoto?.previewUrl ?? mediaUrl(lot.photoUrl ?? lot.thumbUrl)}
+            fallbackUrl={newPhoto ? null : mediaUrl(lot.thumbUrl)}
+            disabled={!editable || Boolean(busy)}
             error={photoError}
-            onPick={(file, problem) => {
-              setPhotoError(problem)
-              if (!problem) setNewPhoto({ file, previewUrl: URL.createObjectURL(file) })
-            }}
+            onPick={pickReplacement}
           />
+          {newPhoto && (
+            <button type="button" className="btn btn--link mt-3" disabled={Boolean(busy)} onClick={discardReplacement}>
+              Discard replacement
+            </button>
+          )}
+          {busy === 'upload' && (
+            <p className="hint mt-3" role="status">
+              Uploading photo{uploadProgress === null ? '…' : `… ${uploadProgress}%`}
+            </p>
+          )}
           {lot.aiKept != null && (
             <p className="text-xs text-muted mt-4">
               {lot.aiKept ? 'Published with the AI’s title and description unchanged.' : 'You edited the AI’s draft before publishing.'}
@@ -132,7 +160,7 @@ export default function SellerListingEdit() {
           <ListingForm
             value={form}
             errors={errors}
-            disabled={!editable || busy}
+            disabled={!editable || Boolean(busy)}
             onChange={(key, val) => {
               setForm((f) => ({ ...f, [key]: val }))
               setErrors((errs) => ({ ...errs, [key]: '' }))
@@ -141,8 +169,8 @@ export default function SellerListingEdit() {
           {editable && (
             <div className="form-actions">
               <Link to="/seller/listings" className="btn">Cancel</Link>
-              <GlassButton variant="primary" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : 'Save changes'}
+              <GlassButton variant="primary" type="submit" disabled={Boolean(busy)}>
+                {busy === 'upload' ? 'Uploading…' : busy === 'save' ? 'Saving…' : serverError ? 'Retry save' : 'Save changes'}
               </GlassButton>
             </div>
           )}

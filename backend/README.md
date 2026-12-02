@@ -3,7 +3,7 @@
 The API for PRJ_53, *Textile Waste Upcycling Network for Small Garment Units*.
 The React app (`../flow`) and the Flutter app both talk to this. The full feature checklist is in [`../docs/BACKEND_PLAN.md`](../docs/BACKEND_PLAN.md).
 
-**Status:** auth, photo upload, listings (browse, CRUD, saves) the AI draft (OpenAI or rule-based fallback), orders + payments (Razorpay test mode, or simulated without keys), fulfilment (pickup → delivered, refunds), notifications, admin verification, impact records, dashboards, matching, profile, withdraw and the CSV report are done. **The backend plan (Phases 1–5) is complete**; next are the web screens (Phases 6–10) (see `docs/implementation-plan.md`).
+The seller, buyer and admin web screens use this API, and the Flutter seller app uses the same accounts and listings. See the [release handover](../docs/release-handover.md) for Razorpay test mode and the deployment checklist.
 
 ## Run it
 
@@ -17,7 +17,7 @@ cp .env.example .env              # then edit JWT_SECRET etc.
 
 docker compose up -d              # MySQL 8 on localhost:3306 (user/pass/db: reweave)
 alembic upgrade head              # create the tables
-python -m scripts.seed            # demo accounts + 10 lots + 6 orders
+python -m scripts.seed            # demo accounts + 18 lots + 6 orders
 uvicorn app.main:app --reload     # http://localhost:8000
 ```
 

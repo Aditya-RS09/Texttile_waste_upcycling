@@ -169,6 +169,39 @@ def test_edit_rules(client, seeded):
     assert client.patch("/api/listings/1041", json={}, headers=seller).status_code == 422
 
 
+def test_replacing_photo_is_retryable_and_visible_to_buyers(client, seeded, new_listing, db_session):
+    from sqlalchemy import select
+
+    from app.models import ListingPhoto
+
+    seller = auth_header(seeded[SELLER])
+    buyer = auth_header(seeded[BUYER])
+    listing = client.post("/api/listings", json=new_listing, headers=seller).json()
+    path = f"/api/listings/{listing['id']}"
+    replacement = client.post("/api/uploads/photo", headers=seller, files={
+        "file": ("replacement.png", image_bytes(colour=(195, 80, 70)), "image/png"),
+    }).json()
+    change = {key: replacement[key] for key in ("photoUrl", "swatch")}
+
+    bad = client.patch(path, json={**change, "photoUrl": "/uploads/missing.jpg"}, headers=seller)
+    assert bad.status_code == 422
+    assert client.get(path, headers=buyer).json()["photoUrl"] == listing["photoUrl"]
+
+    for _ in range(2):
+        saved = client.patch(path, json=change, headers=seller)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["photoUrl"] == replacement["photoUrl"]
+    loaded = client.get(path, headers=buyer).json()
+    assert (loaded["photoUrl"], loaded["thumbUrl"], loaded["swatch"]) == (
+        replacement["photoUrl"], replacement["thumbUrl"], replacement["swatch"]
+    )
+    photos = db_session.scalars(select(ListingPhoto).where(ListingPhoto.listing_id == listing["id"])).all()
+    assert len(photos) == 2
+    assert [photo.url for photo in photos if photo.is_primary] == [replacement["photoUrl"]]
+    assert client.patch("/api/listings/1018", json=change, headers=seller).status_code == 403
+    assert client.patch("/api/listings/1038", json=change, headers=seller).status_code == 409
+
+
 def test_withdraw(client, seeded):
     seller = auth_header(seeded[SELLER])
     res = client.delete("/api/listings/1041", headers=seller)

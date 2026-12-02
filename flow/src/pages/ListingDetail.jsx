@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { mediaUrl } from '../api/client.js'
+import PhotoImage from '../components/PhotoImage.jsx'
 import useApi from '../hooks/useApi.js'
 import useCheckout from '../components/Checkout.jsx'
 import GlassButton from '../components/GlassButton.jsx'
@@ -30,7 +31,6 @@ export default function ListingDetail() {
   }
 
   const status = label(LISTING_STATUS, lot.status)
-  const photo = mediaUrl(lot.photoUrl)
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate('/buyer/browse'))
 
   const facts = [
@@ -51,7 +51,8 @@ export default function ListingDetail() {
       <div className="detail">
         {/* ---------- left: the photo ---------- */}
         <div className="detail-photo" style={{ background: lot.swatch ?? 'var(--line)' }}>
-          {photo ? <img src={photo} alt={`Photo of ${lot.title}`} /> : <span className="detail-photo-note">No photo for this demo lot; the colour is its swatch.</span>}
+          <PhotoImage src={mediaUrl(lot.photoUrl)} fallbackSrc={mediaUrl(lot.thumbUrl)} alt={`Photo of ${lot.title}`}
+            placeholder={<span className="detail-photo-note">Photo unavailable</span>} />
         </div>
 
         {/* ---------- right: what it is and what it costs ---------- */}
@@ -92,7 +93,7 @@ export default function ListingDetail() {
               </div>
             )}
             {lot.status === 'sold' && <div className="notice mt-4">This lot has been sold.</div>}
-            <p className="text-xs text-muted mt-3">Pay online with UPI or card. Reweave arranges the pickup and the delivery.</p>
+            <p className="text-xs text-muted mt-3">Reweave arranges pickup and delivery.</p>
           </div>
 
           <p className="detail-desc">{lot.description}</p>

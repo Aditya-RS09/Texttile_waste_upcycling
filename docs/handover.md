@@ -1,30 +1,26 @@
 # Handover
 
 ## Current state
-_Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** nothing in progress. The whole "one go" plan is built: web Phases 7–10 and the Phase 12 ship kit are in stacked PRs #10 → #11 → #12 → #13 → #14, waiting to be merged in that order.
-- **Done:** backend (Phases 1–5), Flutter seller app (11), web app on the real API for all 3 roles (6–10), ship kit (12: demo lots, README, demo script, Postman collection + runner, Dockerfile, Vercel config, review-notes status).
-- **Next step (needs you):**
-  - merge #10 → #14 in order
-  - say yes or no to deploying (Railway + Vercel), and the accounts to use
-  - a real MySQL run (install MySQL locally, or use Railway's)
-  - Razorpay test keys + a public webhook URL; an OpenAI key and budget
-  - install the APK on a real Android phone
-- **For Aditya** (see `REVIEW_NOTES.md` → "Status after the end-to-end build"): the missing references (D1), cited CO₂ and new-fabric price factors (D2), the research-gap wording (D4), updating the PPT architecture diagram (A5), and rehearsing `demo-script.md`.
-- **Blocked on / open questions:**
-  - Confirm or edit `constraints.md` (still a draft).
-  - The deploy and keys above.
-- **Gotchas:**
-  - No MySQL or Docker on this Mac: tests and local runs use SQLite; `backend/Dockerfile` has never been built here (only its start command was run). Check on real MySQL before the demo.
-  - Use `/opt/homebrew/bin/python3.12` (system `python3` is 3.9); the venv is `backend/.venv`.
-  - Local run: `cd backend && DATABASE_URL=sqlite:///./dev.db .venv/bin/alembic upgrade head && DATABASE_URL=sqlite:///./dev.db .venv/bin/python -m scripts.seed --reset`, then `uvicorn app.main:app --port 8000 --reload`, and `cd flow && npx vite --port 3000`.
-  - `seed` loads 18 lots by default; the tests use only the original 10 (`seed(db)` without `extras`), because their expected numbers are hand-computed from those.
-  - Newman couldn't be downloaded here; `docs/postman/run_collection.py` runs the same collection with httpx.
-  - playwright-cli `goto` on Post scrap mid-draft triggers "Leave site?" (by design).
-  - Flutter: Android SDK installed, no emulator image, no Xcode.
+_Last updated 2026-12-02 · GPT-6_
+
+- **Start here for the demo** — leave `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` empty or unset on the API server. Demo checkout starts automatically. Leave `OPENAI_API_KEY` empty as well for a completely key-free rehearsal. Follow the [no-key setup and walkthrough](release-handover.md#run-the-full-demo-without-razorpay).
+- **Demo pipeline** — sellers post a lot. Buyers reserve it, try **Simulate decline**, then **Simulate payment** and open the saved demo receipt. The seller marks pickup and the admin marks transit and delivery. The delivered order updates the impact and earnings views. The demo uses the normal application records and charges no money.
+- **Release** — PR #15 put the baseline into `main`. The photo and payment PRs merged into intermediate branches. The consolidated release PR brings those changes and the updated demo flow directly into `main`. Review and rollback are in [the release handover](release-handover.md).
+- **Verified** — 150 backend tests, 30 no-key demo API checks, the React production build, and Playwright demo checkout with zero Razorpay script requests. The earlier release also passed the Docker/MySQL 8 checks, Flutter analyzer and 21 Flutter tests.
+- **Optional provider and device checks** — Aditya can configure Razorpay test credentials later if he wants to rehearse provider checkout and refunds. The phone, real OpenAI run, staged timings and academic evidence are tracked in the [release handover](release-handover.md).
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-12-02 · GPT-6 · Demo checkout
+
+- Clarified no-key checkout, decline and receipt in the buyer UI. The simulator now checks that the order still has an active hold. See [the demo payment feature note](features/2026-12-02-demo-payments.md).
+- Put the no-key local and hosted setup first in the release handover and prepared the consolidated review into `main`.
+
+### 2026-12-02 · GPT-6
+
+- Opened the baseline and photo reviews. Completed and verified credential-ready Razorpay test checkout and the release runbook.
+- Kept the key-free demonstration available. Hosted endpoints, the real provider accounts, phone hardware and school measured outcomes are pending.
 
 ### 2026-10-28 (remaining work in one go: Phases 7–10, 12) · claude-opus-5-5
 - **What changed:**

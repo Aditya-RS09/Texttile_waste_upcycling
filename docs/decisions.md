@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12-02 · GPT-6 · Demo payments require an active hold
+
+The simulator produces an outcome on demand, so it checks the reservation under the order lock. An expired or cancelled order needs a fresh reservation. Buyers can retry a decline on the same hold and see a clearly labelled demo receipt after completion.
+
+## 2026-12-02 · GPT-6 · Razorpay capture is required
+
+Checkout authorization can arrive before capture. Verify a callback with the stored gateway order ID, then use a provider lookup or a signed capture event before the order moves to paid. Lock the listing, order and payment in that order so simultaneous callbacks and the reservation flow agree. Keep the simulator available for an unconfigured local server and accept complete test-mode credentials together for the release demo.
+
+## 2026-12-02 · GPT-6 · Listing photo storage and retry
+
+Keep the existing single primary listing photo and local upload paths. Deployment uses a persistent volume, which keeps the current mobile and web clients compatible. The editor keeps the output of a successful upload so a save retry does not create another file. The listing service reuses the same photo record on an ambiguous save retry.
+
 _Newest first. Log the why, not just the what._
 
 ### 2026-10-28 · Forgot password: a help page + an admin CLI script, no reset endpoint

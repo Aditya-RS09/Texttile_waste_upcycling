@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import api, { apiError } from '../api/client.js'
 import loadScript from '../lib/loadScript.js'
@@ -28,15 +28,24 @@ import GlassButton from './GlassButton.jsx'
    ========================================================================== */
 
 const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js'
+const CONFIRMATION_CHECKS = 8
+
+export function isConfirmingPayment(order) {
+  return order?.status === 'placed' && !order.allowedActions.includes('cancelled')
+}
 
 export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
   const toast = useToast()
-  // idle | creating | simulated | gateway | unpaid | paying | paid | cancelling
+  // idle | creating | simulated | gateway | unpaid | paying | confirming | settled | paid | cancelling
   const [stage, setStage] = useState('idle')
   const [checkout, setCheckout] = useState(null) // CheckoutOut from POST /orders
   const [paidOrder, setPaidOrder] = useState(null)
   const [error, setError] = useState('')
   const [now, setNow] = useState(Date.now())
+  const [confirmationCheck, setConfirmationCheck] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const confirmation = useRef(null)
+  const pendingId = checkout?.order.id
 
   // tick once a second while a lot is held for this buyer (the countdown)
   const holding = checkout && ['simulated', 'unpaid', 'gateway', 'paying'].includes(stage)
@@ -48,6 +57,66 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
 
   const left = checkout ? countdown(checkout.reservedUntil, now) : null
   const expired = left?.seconds === 0
+  const demo = checkout?.mode === 'simulated'
+
+  // Recheck the known payment without opening another checkout while capture is pending.
+  useEffect(() => {
+    if (stage !== 'confirming' || !pendingId) return
+    const controller = new AbortController()
+    const options = { signal: controller.signal, timeout: 7000 }
+    let timer
+    let remaining = CONFIRMATION_CHECKS
+    setChecking(true)
+    setError('')
+
+    async function check() {
+      try {
+        const callback = confirmation.current?.response
+        const result = callback
+          ? await api.post('/payments/verify', callback, options)
+          : await api.get(`/orders/${pendingId}`, options)
+        if (controller.signal.aborted) return
+        confirmation.current.response = null
+        const order = result.data
+        if (order.needsRefund || order.status === 'refunded') {
+          confirmation.current = null
+          setStage('settled')
+          setError('See My orders for the refund status.')
+          onCancelled?.()
+          return
+        }
+        if (order.payment === 'paid') {
+          confirmation.current = null
+          setPaidOrder(order)
+          setStage('paid')
+          onPaid?.(order)
+          return
+        }
+        if (order.status === 'placed' && !isConfirmingPayment(order)) {
+          confirmation.current = null
+          setStage('unpaid')
+          setError('Payment was not captured. You can try again while the lot is held.')
+          return
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return
+        if (err.response?.status === 409) confirmation.current.response = null
+        if (err.response?.status === 400 || err.response?.status === 404) {
+          setStage('settled')
+          setError(apiError(err))
+          return
+        }
+      }
+      if (--remaining > 0) timer = setTimeout(check, 2000)
+      else setChecking(false)
+    }
+
+    timer = setTimeout(check, 1000)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [stage, pendingId, confirmationCheck, onPaid, onCancelled])
 
   async function buy(listingId) {
     setStage('creating')
@@ -57,8 +126,16 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
       const { data } = await api.post('/orders', { listingId })
       setCheckout(data)
       setNow(Date.now())
-      if (data.mode === 'razorpay') openGateway(data)
-      else setStage('simulated')
+      if (data.mode === 'simulated') {
+        confirmation.current = null
+        setStage('simulated')
+      } else if (isConfirmingPayment(data.order) || confirmation.current?.orderId === data.order.id) {
+        confirmation.current ??= { orderId: data.order.id, response: null }
+        setStage('confirming')
+      } else {
+        confirmation.current = null
+        openGateway(data)
+      }
     } catch (err) {
       setStage('idle')
       toast.error(apiError(err))
@@ -71,37 +148,27 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
     setError('')
     try {
       await loadScript(CHECKOUT_JS)
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        amount: data.amountPaise,
+        currency: data.currency,
+        order_id: data.gatewayOrderId,
+        name: 'Reweave',
+        description: `${data.order.listingCode} · ${data.order.listingTitle}`,
+        prefill: data.prefill,
+        theme: { color: '#C0362B' },
+        handler: (response) => {
+          confirmation.current = { orderId: data.order.id, response }
+          setStage('confirming')
+        },
+        modal: { ondismiss: () => setStage((s) => (s === 'gateway' ? 'unpaid' : s)) },
+      })
+      rzp.on('payment.failed', (response) => {
+        setError(response.error?.description || 'The payment failed. Check your order before trying again.')
+      })
+      rzp.open()
     } catch {
-      setError("Couldn't load Razorpay. Check your connection and try again.")
-      setStage('unpaid')
-      return
-    }
-    const rzp = new window.Razorpay({
-      key: data.keyId,
-      amount: data.amountPaise,
-      currency: data.currency,
-      order_id: data.gatewayOrderId,
-      name: 'Reweave',
-      description: `${data.order.listingCode} · ${data.order.listingTitle}`,
-      prefill: data.prefill,
-      theme: { color: '#C0362B' },
-      // Razorpay hands back { razorpay_order_id, razorpay_payment_id, razorpay_signature }
-      handler: (response) => verify(response),
-      modal: { ondismiss: () => setStage((s) => (s === 'gateway' ? 'unpaid' : s)) },
-    })
-    rzp.on('payment.failed', (response) => {
-      setError(response.error?.description || 'The payment failed. Nothing was charged; you can try again.')
-    })
-    rzp.open()
-  }
-
-  async function verify(response) {
-    setStage('paying')
-    try {
-      const { data: order } = await api.post('/payments/verify', response)
-      finish(order)
-    } catch (err) {
-      setError(apiError(err))
+      setError("Couldn't open Razorpay. Check your connection and try again.")
       setStage('unpaid')
     }
   }
@@ -112,11 +179,16 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
     try {
       const { data: order } = await api.post('/payments/simulate', { orderId: checkout.order.id, outcome })
       if (order.payment === 'paid') return finish(order)
-      setError('The payment failed (simulated). Nothing was charged. You can try again while the lot is held.')
+      setError('Demo payment declined. You can try again while the lot is held.')
       setStage('simulated')
     } catch (err) {
       setError(apiError(err))
-      setStage('simulated')
+      if (err.response?.status === 409) {
+        setStage('settled')
+        onCancelled?.()
+      } else {
+        setStage('simulated')
+      }
     }
   }
 
@@ -142,7 +214,8 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
 
   // closing without paying: the order waits, and the buyer is told for how long
   function close() {
-    if (stage === 'paid' || !checkout) {
+    if (['paid', 'confirming', 'settled'].includes(stage) || !checkout) {
+      if (stage === 'confirming') onCancelled?.()
       setStage('idle')
       return
     }
@@ -152,17 +225,39 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
 
   const order = checkout?.order
   const busy = ['creating', 'paying', 'cancelling'].includes(stage)
+  const title = {
+    paid: demo ? 'Demo payment complete' : 'Payment received',
+    confirming: 'Confirming payment',
+    settled: 'Payment status',
+    creating: 'Reserving the lot…',
+  }[stage] ?? (order ? `${demo ? 'Demo checkout' : 'Pay'} for ${order.listingCode}` : 'Checkout')
 
   const dialog = (
     <Modal
       open={stage !== 'idle' && stage !== 'gateway'}
       onClose={close}
       dismissable={!busy}
-      title={stage === 'paid' ? 'Payment received' : stage === 'creating' ? 'Reserving the lot…' : order ? `Pay for ${order.listingCode}` : 'Checkout'}
+      title={title}
     >
       {stage === 'creating' && <p className="text-sm text-muted" role="status">Holding this lot for you and preparing the payment…</p>}
 
-      {order && stage !== 'creating' && stage !== 'paid' && (
+      {order && ['confirming', 'settled'].includes(stage) && (
+        <>
+          <p className="text-sm" role="status">
+            {stage === 'settled' ? error : checking
+              ? 'Checking whether Razorpay captured the payment…'
+              : 'Payment is still being confirmed. Check again here or from My orders before retrying.'}
+          </p>
+          <div className="modal-actions">
+            <GlassButton variant="light" size="sm" onClick={close}>Close</GlassButton>
+            {stage === 'confirming' && !checking && (
+              <GlassButton size="sm" onClick={() => setConfirmationCheck((count) => count + 1)}>Check again</GlassButton>
+            )}
+          </div>
+        </>
+      )}
+
+      {order && ['simulated', 'unpaid', 'paying', 'cancelling'].includes(stage) && (
         <>
           <div className="checkout-summary">
             <div className="grow">
@@ -180,23 +275,22 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
             </p>
           )}
 
-          {checkout.mode === 'simulated' && (
+          {demo && (
             <div className="notice notice--warn">
-              <strong>Simulated payment.</strong> This server has no Razorpay keys, so no money moves. With keys set, Razorpay's
-              own payment window (UPI, card, netbanking) opens here instead, and the server checks its signature.
+              <strong>Demo mode.</strong> Try a successful payment or a decline. No money is charged.
             </div>
           )}
 
           {error && <div className="notice notice--bad" role="alert">{error}</div>}
-          {stage === 'paying' && <p className="text-sm" role="status">Confirming your payment with the server…</p>}
+          {stage === 'paying' && <p className="text-sm" role="status">Confirming demo payment…</p>}
 
           <div className="modal-actions">
             <button type="button" className="btn btn--link" onClick={cancelOrder} disabled={busy}>Cancel order</button>
             <span className="grow" />
             <GlassButton variant="light" size="sm" onClick={close} disabled={busy}>Not now</GlassButton>
-            {checkout.mode === 'simulated' ? (
+            {demo ? (
               <GlassButton variant="primary" size="sm" onClick={() => simulate('success')} disabled={busy || expired} autoFocus>
-                Pay {rupees(order.amount, { decimals: true })}
+                Simulate payment · {rupees(order.amount, { decimals: true })}
               </GlassButton>
             ) : (
               <GlassButton variant="primary" size="sm" onClick={() => openGateway()} disabled={busy || expired} autoFocus>
@@ -204,9 +298,9 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
               </GlassButton>
             )}
           </div>
-          {checkout.mode === 'simulated' && (
+          {demo && (
             <button type="button" className="btn btn--link text-xs" onClick={() => simulate('failure')} disabled={busy || expired}>
-              Try the failed-payment path instead
+              Simulate decline
             </button>
           )}
         </>
@@ -220,7 +314,9 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
             {paidOrder.razorpayId && <span className="text-xs text-muted"> · {paidOrder.razorpayId}</span>}
           </p>
           <p className="text-sm text-muted text-center">
-            {paidOrder.factory.name} has been told. They hand the lot to the delivery partner, and you can follow every step on the order.
+            {demo
+              ? `No money was charged. ${paidOrder.factory.name} was notified and the demo order is ready for pickup.`
+              : `${paidOrder.factory.name} has been told. They hand the lot to the delivery partner, and you can follow every step on the order.`}
           </p>
           <div className="modal-actions">
             <GlassButton variant="light" size="sm" onClick={close}>Keep browsing</GlassButton>
