@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Badge from './Badge.jsx'
 import { mediaUrl } from '../api/client.js'
+import PhotoImage from './PhotoImage.jsx'
 import { kg, rupees } from '../lib/format.js'
 import { LISTING_STATUS, label } from '../lib/labels.js'
 
@@ -13,11 +14,10 @@ import { LISTING_STATUS, label } from '../lib/labels.js'
 export default function ListingCard({ listing, action = null, to, showFactory = false, extra = null }) {
   const status = label(LISTING_STATUS, listing.status)
   const total = listing.totalPrice ?? listing.pricePerKg * listing.weightKg
-  const photo = mediaUrl(listing.thumbUrl ?? listing.photoUrl)
 
   const thumb = (
     <div className="listing-thumb" style={{ background: listing.swatch ?? 'var(--line)' }}>
-      {photo && <img src={photo} alt="" loading="lazy" className="listing-photo" />}
+      <PhotoImage src={mediaUrl(listing.thumbUrl)} fallbackSrc={mediaUrl(listing.photoUrl)} alt="" loading="lazy" className="listing-photo" />
       <span className="listing-thumb-tag">
         <Badge tone={status.tone} dot>{status.text}</Badge>
       </span>

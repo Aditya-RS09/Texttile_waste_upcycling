@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import api, { apiError, mediaUrl } from '../api/client.js'
+import PhotoImage from '../components/PhotoImage.jsx'
 import useApi from '../hooks/useApi.js'
 import useCheckout from '../components/Checkout.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -132,7 +133,7 @@ export default function OrderDetail({ role }) {
           {/* ---- the lot ---- */}
           <div className="card row-top">
             <div className="order-thumb" style={{ background: order.swatch ?? 'var(--line)' }}>
-              {order.thumbUrl && <img src={mediaUrl(order.thumbUrl)} alt="" />}
+              <PhotoImage src={mediaUrl(order.thumbUrl)} alt="" />
             </div>
             <div className="grow">
               <h4>{lotLink ? <Link to={lotLink}>{order.listingTitle}</Link> : order.listingTitle}</h4>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import PhotoImage from './PhotoImage.jsx'
 
 /* ==========================================================================
    PhotoField.jsx  —  PICK ONE PHOTO OF THE SCRAP
@@ -16,12 +17,12 @@ export function photoProblem(file) {
   return ''
 }
 
-export default function PhotoField({ previewUrl, onPick, error, disabled = false }) {
+export default function PhotoField({ previewUrl, fallbackUrl, onPick, error, disabled = false }) {
   const input = useRef(null)
   const [dragging, setDragging] = useState(false)
 
   function take(file) {
-    if (file) onPick(file, photoProblem(file))
+    if (file && !disabled) onPick(file, photoProblem(file))
   }
 
   return (
@@ -38,7 +39,8 @@ export default function PhotoField({ previewUrl, onPick, error, disabled = false
       >
         {previewUrl ? (
           <>
-            <img src={previewUrl} alt="The scrap you picked" />
+            <PhotoImage src={previewUrl} fallbackSrc={fallbackUrl} alt="Scrap photo preview"
+              placeholder={<span className="photo-drop-empty">Photo preview unavailable</span>} />
             <span className="photo-drop-change">Change photo</span>
           </>
         ) : (
@@ -52,6 +54,7 @@ export default function PhotoField({ previewUrl, onPick, error, disabled = false
       <input
         ref={input}
         type="file"
+        disabled={disabled}
         accept={PHOTO_TYPES.join(',')}
         className="sr-only"
         tabIndex={-1}
