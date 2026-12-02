@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-02 · GPT-6 · Demo payments require an active hold
+
+The simulator produces an outcome on demand, so it checks the reservation under the order lock. An expired or cancelled order needs a fresh reservation. Buyers can retry a decline on the same hold and see a clearly labelled demo receipt after completion.
+
 ## 2026-12-02 · GPT-6 · Razorpay capture is required
 
 Checkout authorization can arrive before capture. Verify a callback with the stored gateway order ID, then use a provider lookup or a signed capture event before the order moves to paid. Lock the listing, order and payment in that order so simultaneous callbacks and the reservation flow agree. Keep the simulator available for an unconfigured local server and accept complete test-mode credentials together for the release demo.

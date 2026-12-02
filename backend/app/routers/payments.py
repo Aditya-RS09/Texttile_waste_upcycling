@@ -19,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.deps import require_role
 from app.db.session import get_db
-from app.models import Payment, PaymentStatus, User, UserRole
+from app.models import OrderStatus, Payment, PaymentStatus, User, UserRole
 from app.schemas.order import OrderOut, SimulateIn, VerifyIn
 from app.services import orders as order_service
 from app.services import payments
@@ -119,6 +119,7 @@ def simulate_payment(
     if settings.razorpay_enabled:
         # behave as if the route didn't exist: a keyed deployment must never accept fake payments
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    order_service.release_expired_reservations(db)
     try:
         order = order_service.get_order_for(db, body.order_id, buyer)
     except OrderError as exc:
@@ -126,15 +127,22 @@ def simulate_payment(
     if order.buyer_id != buyer.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found.")
 
+    # Demo outcomes arrive on demand, so they must still have an active hold.
+    order = order_service.lock_order(db, order)
     payment = order_service.latest_payment(order) if order.payments else None
     if payment is None or not payment.razorpay_order_id.startswith("sim_order_"):
         raise HTTPException(status.HTTP_409_CONFLICT, "This order cannot use simulated payment.")
-    if order.payment_status is not PaymentStatus.paid:
-        try:
-            if body.outcome == "failure":
-                order_service.mark_failed(db, payment)
-            else:
-                order_service.mark_paid(db, payment, payments.simulated_payment_id(), method="Simulated")
-        except OrderError as exc:
-            raise HTTPException(exc.status_code, exc.detail)
+    if order.payment_status is PaymentStatus.paid and order.status is not OrderStatus.cancelled:
+        return _order_out(db, order.id, buyer)
+
+    reserved_until = order.listing.reserved_until
+    if order.status is not OrderStatus.placed or reserved_until is None or reserved_until <= order_service.utcnow():
+        raise HTTPException(status.HTTP_409_CONFLICT, "This demo payment hold has ended. Open the listing to start a new order.")
+    try:
+        if body.outcome == "failure":
+            order_service.mark_failed(db, payment)
+        else:
+            order_service.mark_paid(db, payment, payments.simulated_payment_id(), method="Simulated")
+    except OrderError as exc:
+        raise HTTPException(exc.status_code, exc.detail)
     return _order_out(db, order.id, buyer)

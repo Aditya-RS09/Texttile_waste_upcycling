@@ -3,13 +3,19 @@
 ## Current state
 _Last updated 2026-12-02 · GPT-6_
 
-- **Review order** — baseline PR #15 from `ship/demo-kit` into `main`, listing photo PR #16, then the Razorpay follow-up. Details and rollback are in [the release handover](release-handover.md).
-- **Verified** — 148 backend tests, 30 no-key demo API checks on Docker/MySQL 8, separate MySQL concurrent-reservation and capture test, image persistence after an API restart, React production build, Playwright photo and mocked checkout journeys, Flutter analyzer and 21 Flutter tests including the local API integration.
-- **Aditya** — configure hosting and Razorpay test credentials, test the live provider webhook and refund, and test Android camera posting on a phone. The real OpenAI run, staged performance and school evidence need the inputs listed in the [release handover](release-handover.md). The [review notes](REVIEW_NOTES.md) track the PPT, report and reference material.
-- **Offline rehearsal** — follow the root README with an isolated SQLite database and empty provider settings. The seed command loads 18 lots. Use `--reset` only on a disposable demo database.
+- **Start here for the demo** — leave `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` empty or unset on the API server. Demo checkout starts automatically. Leave `OPENAI_API_KEY` empty as well for a completely key-free rehearsal. Follow the [no-key setup and walkthrough](release-handover.md#run-the-full-demo-without-razorpay).
+- **Demo pipeline** — sellers post a lot. Buyers reserve it, try **Simulate decline**, then **Simulate payment** and open the saved demo receipt. The seller marks pickup and the admin marks transit and delivery. The delivered order updates the impact and earnings views. The demo uses the normal application records and charges no money.
+- **Release** — PR #15 put the baseline into `main`. The photo and payment PRs merged into intermediate branches. The consolidated release PR brings those changes and the updated demo flow directly into `main`. Review and rollback are in [the release handover](release-handover.md).
+- **Verified** — 150 backend tests, 30 no-key demo API checks, the React production build, and Playwright demo checkout with zero Razorpay script requests. The earlier release also passed the Docker/MySQL 8 checks, Flutter analyzer and 21 Flutter tests.
+- **Optional provider and device checks** — Aditya can configure Razorpay test credentials later if he wants to rehearse provider checkout and refunds. The phone, real OpenAI run, staged timings and academic evidence are tracked in the [release handover](release-handover.md).
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-12-02 · GPT-6 · Demo checkout
+
+- Clarified no-key checkout, decline and receipt in the buyer UI. The simulator now checks that the order still has an active hold. See [the demo payment feature note](features/2026-12-02-demo-payments.md).
+- Put the no-key local and hosted setup first in the release handover and prepared the consolidated review into `main`.
 
 ### 2026-12-02 · GPT-6
 

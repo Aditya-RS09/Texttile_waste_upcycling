@@ -57,7 +57,7 @@ For the Chrome run, add `http://localhost:5555` to `CORS_ORIGINS` in `backend/.e
 
 Without keys the app still works end to end:
 - **AI:** with no `OPENAI_API_KEY`, listings come from a rule-based starter draft, and the UI says so.
-- **Payments:** with all three Razorpay settings empty, checkout uses the labelled simulator. With test-mode credentials and a webhook secret configured, checkout waits for verified capture.
+- **Payments:** with all three Razorpay settings empty, checkout opens in demo mode. Simulate a decline or payment, then follow the order through pickup, delivery and impact. The demo uses the server's reservation and order records and never charges money. With test-mode credentials and a webhook secret configured, checkout waits for verified capture.
 
 Use [the release handover](docs/release-handover.md) to configure provider credentials and the test webhook on the backend host.
 

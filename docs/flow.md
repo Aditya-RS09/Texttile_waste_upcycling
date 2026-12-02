@@ -37,7 +37,7 @@ Failure handling: a bad file → 413/415 with a readable `detail`; a photo URL w
 2. Paying happens in `routers/payments.py`:
    - `verify_payment()` verifies the HMAC using the stored gateway order ID and fetches the payment from Razorpay.
    - `razorpay_webhook()` verifies the raw-body HMAC before processing an event. Both paths check the gateway order, payment ID, amount, currency and provider status.
-   - `simulate_payment()`: 404 when keys are set → `mark_paid()` / `mark_failed()`
+   - `simulate_payment()` uses the active demo reservation and the same paid and failed transitions. A repeat of a completed payment returns the original receipt. An ended hold returns 409, and configured Razorpay blocks the simulator.
 3. An authorized payment stays pending and buyer order detail can recheck it. Confirmed capture locks the listing, order and payment before marking them paid and sold. Replays leave the timeline and notifications intact. A late capture can claim an available lot or require an admin refund.
 
 Failure handling:

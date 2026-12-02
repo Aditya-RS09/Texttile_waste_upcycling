@@ -93,7 +93,7 @@ export default function ListingDetail() {
               </div>
             )}
             {lot.status === 'sold' && <div className="notice mt-4">This lot has been sold.</div>}
-            <p className="text-xs text-muted mt-3">Pay online with UPI or card. Reweave arranges the pickup and the delivery.</p>
+            <p className="text-xs text-muted mt-3">Reweave arranges pickup and delivery.</p>
           </div>
 
           <p className="detail-desc">{lot.description}</p>

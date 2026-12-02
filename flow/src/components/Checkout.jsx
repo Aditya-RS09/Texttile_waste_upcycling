@@ -57,6 +57,7 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
 
   const left = checkout ? countdown(checkout.reservedUntil, now) : null
   const expired = left?.seconds === 0
+  const demo = checkout?.mode === 'simulated'
 
   // Recheck the known payment without opening another checkout while capture is pending.
   useEffect(() => {
@@ -178,11 +179,16 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
     try {
       const { data: order } = await api.post('/payments/simulate', { orderId: checkout.order.id, outcome })
       if (order.payment === 'paid') return finish(order)
-      setError('The payment failed (simulated). Nothing was charged. You can try again while the lot is held.')
+      setError('Demo payment declined. You can try again while the lot is held.')
       setStage('simulated')
     } catch (err) {
       setError(apiError(err))
-      setStage('simulated')
+      if (err.response?.status === 409) {
+        setStage('settled')
+        onCancelled?.()
+      } else {
+        setStage('simulated')
+      }
     }
   }
 
@@ -219,13 +225,19 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
 
   const order = checkout?.order
   const busy = ['creating', 'paying', 'cancelling'].includes(stage)
+  const title = {
+    paid: demo ? 'Demo payment complete' : 'Payment received',
+    confirming: 'Confirming payment',
+    settled: 'Payment status',
+    creating: 'Reserving the lot…',
+  }[stage] ?? (order ? `${demo ? 'Demo checkout' : 'Pay'} for ${order.listingCode}` : 'Checkout')
 
   const dialog = (
     <Modal
       open={stage !== 'idle' && stage !== 'gateway'}
       onClose={close}
       dismissable={!busy}
-      title={stage === 'paid' ? 'Payment received' : stage === 'confirming' ? 'Confirming payment' : stage === 'settled' ? 'Payment status' : stage === 'creating' ? 'Reserving the lot…' : order ? `Pay for ${order.listingCode}` : 'Checkout'}
+      title={title}
     >
       {stage === 'creating' && <p className="text-sm text-muted" role="status">Holding this lot for you and preparing the payment…</p>}
 
@@ -263,23 +275,22 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
             </p>
           )}
 
-          {checkout.mode === 'simulated' && (
+          {demo && (
             <div className="notice notice--warn">
-              <strong>Simulated payment.</strong> This server has no Razorpay keys, so no money moves. With keys set, Razorpay's
-              own payment window (UPI, card, netbanking) opens here instead, and the server checks its signature.
+              <strong>Demo mode.</strong> Try a successful payment or a decline. No money is charged.
             </div>
           )}
 
           {error && <div className="notice notice--bad" role="alert">{error}</div>}
-          {stage === 'paying' && <p className="text-sm" role="status">Confirming your payment with the server…</p>}
+          {stage === 'paying' && <p className="text-sm" role="status">Confirming demo payment…</p>}
 
           <div className="modal-actions">
             <button type="button" className="btn btn--link" onClick={cancelOrder} disabled={busy}>Cancel order</button>
             <span className="grow" />
             <GlassButton variant="light" size="sm" onClick={close} disabled={busy}>Not now</GlassButton>
-            {checkout.mode === 'simulated' ? (
+            {demo ? (
               <GlassButton variant="primary" size="sm" onClick={() => simulate('success')} disabled={busy || expired} autoFocus>
-                Pay {rupees(order.amount, { decimals: true })}
+                Simulate payment · {rupees(order.amount, { decimals: true })}
               </GlassButton>
             ) : (
               <GlassButton variant="primary" size="sm" onClick={() => openGateway()} disabled={busy || expired} autoFocus>
@@ -287,9 +298,9 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
               </GlassButton>
             )}
           </div>
-          {checkout.mode === 'simulated' && (
+          {demo && (
             <button type="button" className="btn btn--link text-xs" onClick={() => simulate('failure')} disabled={busy || expired}>
-              Try the failed-payment path instead
+              Simulate decline
             </button>
           )}
         </>
@@ -303,7 +314,9 @@ export default function useCheckout({ onPaid, onSold, onCancelled } = {}) {
             {paidOrder.razorpayId && <span className="text-xs text-muted"> · {paidOrder.razorpayId}</span>}
           </p>
           <p className="text-sm text-muted text-center">
-            {paidOrder.factory.name} has been told. They hand the lot to the delivery partner, and you can follow every step on the order.
+            {demo
+              ? `No money was charged. ${paidOrder.factory.name} was notified and the demo order is ready for pickup.`
+              : `${paidOrder.factory.name} has been told. They hand the lot to the delivery partner, and you can follow every step on the order.`}
           </p>
           <div className="modal-actions">
             <GlassButton variant="light" size="sm" onClick={close}>Keep browsing</GlassButton>

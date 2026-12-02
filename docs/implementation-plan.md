@@ -9,6 +9,10 @@ _Last updated: 2026-10-28 (remaining-work plan added) · claude-opus-5-5_
 3. Keep the existing checkout contract. Confirm captured payments through Razorpay using the stored order ID, amount and currency. Serialize callback and webhook state changes, recover pending confirmation through the order view, and preserve the no-key demonstration. Verify with mocked gateway tests and both SQLite and MySQL where available. Roll back before enabling gateway traffic by reverting the payments PR. After enabling it, stop new checkout and reconcile outstanding captures and refunds before reverting. Keep the provider configuration available for reconciliation.
 4. Build and test on a disposable Docker and MySQL setup. Record results, rollout and rollback in the handover. Aditya configures test credentials and hosting, runs the real provider and phone checks, and completes the PPT and evidence checklist.
 
+### No-key payment demo
+
+Use the existing simulator when all three Razorpay settings are empty. Label checkout, decline and receipt as demo actions. Keep the ordinary reservation, fulfilment and refund flow, and check the buyer's hold under the order lock before applying a new simulated result. Verify success, decline and retry, expiry, cancellation and the full no-key journey. Revert the demo change to roll it back.
+
 Each phase is **one PR** off `main`, small enough to review in one sitting, and ends in something that runs. Default rollback for every phase: revert its PR; if it added a migration, `alembic downgrade` to the previous revision first. Phases in the same lane run one after another; the backend, web and mobile lanes can overlap once their dependencies have merged.
 
 Target: everything merged by **9 Nov**, which leaves 10–12 Nov for the demo dry-run before the ~13 Nov viva.

@@ -59,8 +59,14 @@ def razorpay_mode(monkeypatch):
 
 # ------------------------------------------------------------------ simulated mode
 
-def test_simulated_payment_marks_paid_and_sells_the_lot(client, seeded, simulated):
+def test_simulated_payment_marks_paid_and_sells_the_lot(client, seeded, simulated, monkeypatch):
+    def unexpected_gateway_call():
+        pytest.fail("A no-key payment must not contact Razorpay")
+
+    monkeypatch.setattr(payments, "_client", unexpected_gateway_call)
     checkout = _buy(client, seeded[BUYER])
+    assert checkout["mode"] == "simulated" and checkout["keyId"] is None
+    assert checkout["gatewayOrderId"].startswith("sim_order_")
     res = client.post("/api/payments/simulate", json={"orderId": checkout["order"]["id"]},
                       headers=auth_header(seeded[BUYER]))
     assert res.status_code == 200, res.text
@@ -72,6 +78,8 @@ def test_simulated_payment_marks_paid_and_sells_the_lot(client, seeded, simulate
     assert lot["status"] == "sold"
     again = client.post("/api/payments/simulate", json={"orderId": order["id"]}, headers=auth_header(seeded[BUYER]))
     assert again.json()["razorpayId"] == order["razorpayId"]            # idempotent
+    detail = _order(client, seeded[BUYER], order["id"])
+    assert [event["status"] for event in detail["events"]].count("paid") == 1
 
 
 def test_simulated_failure_then_retry(client, seeded, simulated):
@@ -81,6 +89,27 @@ def test_simulated_failure_then_retry(client, seeded, simulated):
     assert (failed["status"], failed["payment"]) == ("placed", "pending")  # can still pay
     paid = client.post("/api/payments/simulate", json={"orderId": order_id}, headers=auth_header(seeded[BUYER])).json()
     assert paid["status"] == "paid"
+
+
+@pytest.mark.parametrize("end_hold", ["expire", "cancel"])
+def test_simulated_payment_cannot_revive_an_ended_hold(client, seeded, simulated, db_session, end_hold):
+    token = seeded[BUYER]
+    headers = auth_header(token)
+    checkout = _buy(client, token)
+    order_id = checkout["order"]["id"]
+    if end_hold == "expire":
+        _expire(db_session)
+    else:
+        response = client.patch(f"/api/orders/{order_id}/status", json={"status": "cancelled"}, headers=headers)
+        assert response.status_code == 200
+
+    response = client.post("/api/payments/simulate", json={"orderId": order_id}, headers=headers)
+    assert response.status_code == 409
+    order = _order(client, token, order_id)
+    assert (order["status"], order["payment"], order["razorpayId"], order["needsRefund"]) == (
+        "cancelled", "failed", None, False,
+    )
+    assert client.get("/api/listings/1041", headers=headers).json()["status"] == "live"
 
 
 def test_simulate_only_for_your_own_order(client, seeded, simulated):
