@@ -11,12 +11,15 @@ export default function loadScript(src) {
         const tag = document.createElement('script')
         tag.src = src
         tag.async = true
-        tag.onload = () => resolve()
-        tag.onerror = () => {
+        const fail = () => {
+          clearTimeout(timer)
           pending.delete(src) // let a later click try again
           tag.remove()
           reject(new Error(`Could not load ${src}`))
         }
+        const timer = setTimeout(fail, 8000)
+        tag.onload = () => { clearTimeout(timer); resolve() }
+        tag.onerror = fail
         document.body.appendChild(tag)
       })
     )

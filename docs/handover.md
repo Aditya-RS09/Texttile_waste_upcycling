@@ -1,30 +1,20 @@
 # Handover
 
 ## Current state
-_Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** nothing in progress. The whole "one go" plan is built: web Phases 7–10 and the Phase 12 ship kit are in stacked PRs #10 → #11 → #12 → #13 → #14, waiting to be merged in that order.
-- **Done:** backend (Phases 1–5), Flutter seller app (11), web app on the real API for all 3 roles (6–10), ship kit (12: demo lots, README, demo script, Postman collection + runner, Dockerfile, Vercel config, review-notes status).
-- **Next step (needs you):**
-  - merge #10 → #14 in order
-  - say yes or no to deploying (Railway + Vercel), and the accounts to use
-  - a real MySQL run (install MySQL locally, or use Railway's)
-  - Razorpay test keys + a public webhook URL; an OpenAI key and budget
-  - install the APK on a real Android phone
-- **For Aditya** (see `REVIEW_NOTES.md` → "Status after the end-to-end build"): the missing references (D1), cited CO₂ and new-fabric price factors (D2), the research-gap wording (D4), updating the PPT architecture diagram (A5), and rehearsing `demo-script.md`.
-- **Blocked on / open questions:**
-  - Confirm or edit `constraints.md` (still a draft).
-  - The deploy and keys above.
-- **Gotchas:**
-  - No MySQL or Docker on this Mac: tests and local runs use SQLite; `backend/Dockerfile` has never been built here (only its start command was run). Check on real MySQL before the demo.
-  - Use `/opt/homebrew/bin/python3.12` (system `python3` is 3.9); the venv is `backend/.venv`.
-  - Local run: `cd backend && DATABASE_URL=sqlite:///./dev.db .venv/bin/alembic upgrade head && DATABASE_URL=sqlite:///./dev.db .venv/bin/python -m scripts.seed --reset`, then `uvicorn app.main:app --port 8000 --reload`, and `cd flow && npx vite --port 3000`.
-  - `seed` loads 18 lots by default; the tests use only the original 10 (`seed(db)` without `extras`), because their expected numbers are hand-computed from those.
-  - Newman couldn't be downloaded here; `docs/postman/run_collection.py` runs the same collection with httpx.
-  - playwright-cli `goto` on Post scrap mid-draft triggers "Leave site?" (by design).
-  - Flutter: Android SDK installed, no emulator image, no Xcode.
+_Last updated 2026-12-02 · GPT-6_
+
+- **Review order** — baseline PR #15 from `ship/demo-kit` into `main`, listing photo PR #16, then the Razorpay follow-up. Details and rollback are in [the release handover](release-handover.md).
+- **Verified** — 148 backend tests, 30 no-key demo API checks on Docker/MySQL 8, separate MySQL concurrent-reservation and capture test, image persistence after an API restart, React production build, Playwright photo and mocked checkout journeys, Flutter analyzer and 21 Flutter tests including the local API integration.
+- **Aditya** — configure hosting and Razorpay test credentials, test the live provider webhook and refund, and test Android camera posting on a phone. The real OpenAI run, staged performance and school evidence need the inputs listed in the [release handover](release-handover.md). The [review notes](REVIEW_NOTES.md) track the PPT, report and reference material.
+- **Offline rehearsal** — follow the root README with an isolated SQLite database and empty provider settings. The seed command loads 18 lots. Use `--reset` only on a disposable demo database.
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-12-02 · GPT-6
+
+- Opened the baseline and photo reviews. Completed and verified credential-ready Razorpay test checkout and the release runbook.
+- Kept the key-free demonstration available. Hosted endpoints, the real provider accounts, phone hardware and school measured outcomes are pending.
 
 ### 2026-10-28 (remaining work in one go: Phases 7–10, 12) · claude-opus-5-5
 - **What changed:**

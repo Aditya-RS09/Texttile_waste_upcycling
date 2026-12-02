@@ -14,6 +14,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.core.deps import require_role
@@ -22,14 +23,14 @@ from app.models import Payment, PaymentStatus, User, UserRole
 from app.schemas.order import OrderOut, SimulateIn, VerifyIn
 from app.services import orders as order_service
 from app.services import payments
-from app.services.orders import METHOD_NAMES, OrderError
+from app.services.orders import OrderError
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 log = logging.getLogger("reweave.payments")
 
 
 def _payment_by_gateway_id(db: Session, gateway_order_id: str | None) -> Payment | None:
-    if not gateway_order_id:
+    if not isinstance(gateway_order_id, str) or not gateway_order_id:
         return None
     return db.scalar(select(Payment).where(Payment.razorpay_order_id == gateway_order_id))
 
@@ -48,17 +49,20 @@ def verify_payment(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Payments are simulated on this server; use /api/payments/simulate.")
 
     payment = _payment_by_gateway_id(db, body.razorpay_order_id)
-    if payment is None or payment.order.buyer_id != buyer.id:
+    if (payment is None or payment.order.buyer_id != buyer.id
+            or payment.razorpay_order_id.startswith(("sim_order_", "order_seed_"))):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found.")
 
-    if not payments.payment_signature_ok(body.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature):
+    if not payments.payment_signature_ok(payment.razorpay_order_id, body.razorpay_payment_id, body.razorpay_signature):
         log.warning("Rejected payment signature for %s (order %s)", body.razorpay_order_id, payment.order_id)
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "We couldn't verify this payment. You have not been charged twice; "
-                                                         "if money left your account it will be refunded.")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "We couldn't verify this payment. Check your order for the latest status.")
     try:
-        # the method (UPI/card) isn't in the Checkout response; the webhook fills it in
-        order = order_service.mark_paid(db, payment, body.razorpay_payment_id, method=None,
-                                        signature=body.razorpay_signature)
+        entity = payments.fetch_gateway_payment(body.razorpay_payment_id)
+        order = order_service.apply_gateway_payment(
+            db, payment, entity, body.razorpay_payment_id, signature=body.razorpay_signature,
+        )
+    except payments.GatewayError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Payment confirmation is temporarily unavailable.")
     except OrderError as exc:
         raise HTTPException(exc.status_code, exc.detail)
     return _order_out(db, order.id, buyer)
@@ -68,7 +72,7 @@ def verify_payment(
 async def razorpay_webhook(request: Request, db: Session = Depends(get_db)) -> dict:
     """Razorpay calls this directly. Always answer 2xx for events we've recorded or don't
     care about, otherwise Razorpay keeps retrying."""
-    if not settings.razorpay_webhook_secret:
+    if not settings.razorpay_enabled:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Webhook not configured.")
 
     raw = await request.body()  # the signature covers these exact bytes, so read them before parsing
@@ -82,30 +86,28 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)) -> d
     except (ValueError, KeyError, TypeError):
         return {"status": "ignored"}  # signed by Razorpay, but not a payment event we handle
 
+    return await run_in_threadpool(_record_webhook, db, kind, entity, event)
+
+
+def _record_webhook(db: Session, kind: str, entity: dict, event: dict) -> dict:
+    if not isinstance(kind, str) or not isinstance(entity, dict):
+        return {"status": "ignored"}
+    event_status = {
+        "payment.authorized": "authorized", "payment.captured": "captured",
+        "order.paid": "captured", "payment.failed": "failed",
+    }.get(kind)
+    if not event_status or entity.get("status") != event_status:
+        return {"status": "ignored"}
     payment = _payment_by_gateway_id(db, entity.get("order_id"))
-    if payment is None:
+    if payment is None or payment.razorpay_order_id.startswith(("sim_order_", "order_seed_")):
         return {"status": "ignored"}
 
-    if kind in ("payment.captured", "order.paid"):
-        if entity.get("amount") != payment.amount_paise:
-            log.error("Amount mismatch for %s: got %s, expected %s", payment.razorpay_order_id,
-                      entity.get("amount"), payment.amount_paise)
-            payment.raw_event = event
-            db.commit()
-            return {"status": "amount_mismatch"}
-        method = METHOD_NAMES.get(entity.get("method"), entity.get("method"))
-        try:
-            order_service.mark_paid(db, payment, entity["id"], method=method, raw_event=event)
-        except OrderError as exc:
-            log.warning("Webhook for %s recorded with a problem: %s", payment.razorpay_order_id, exc.detail)
-            return {"status": "recorded", "detail": exc.detail}
-        return {"status": "paid"}
-
-    if kind == "payment.failed":
-        order_service.mark_failed(db, payment, raw_event=event)
-        return {"status": "failed"}
-
-    return {"status": "ignored"}
+    try:
+        order_service.apply_gateway_payment(db, payment, entity, entity.get("id"), raw_event=event)
+    except OrderError as exc:
+        log.warning("Razorpay webhook for %s: %s", payment.razorpay_order_id, exc.detail)
+        return {"status": "mismatch" if exc.status_code == 400 else "recorded"}
+    return {"status": "paid" if event_status == "captured" else event_status}
 
 
 @router.post("/simulate", response_model=OrderOut)
@@ -124,8 +126,10 @@ def simulate_payment(
     if order.buyer_id != buyer.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found.")
 
+    payment = order_service.latest_payment(order) if order.payments else None
+    if payment is None or not payment.razorpay_order_id.startswith("sim_order_"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "This order cannot use simulated payment.")
     if order.payment_status is not PaymentStatus.paid:
-        payment = order_service.latest_payment(order)
         try:
             if body.outcome == "failure":
                 order_service.mark_failed(db, payment)

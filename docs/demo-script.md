@@ -20,6 +20,8 @@ cd ../flow && npm run dev                  # http://localhost:3000
 
 **No Wi-Fi?** Everything runs on the laptop. Without an OpenAI key the draft comes from the rule-based fallback and says so; without Razorpay keys payments are simulated and the checkout says so. Both are designed behaviours, not errors.
 
+For a hosted test-mode run, follow the [release handover](release-handover.md). Confirm capture in the Razorpay dashboard and in the order timeline. Keep the local simulated run available for rehearsal.
+
 ## The walk-through
 
 | # | Window | Do this | Say this |
@@ -30,7 +32,7 @@ cd ../flow && npm run dev                  # http://localhost:3000
 | 4 | Seller | Point at the notice, change one word in the title → **Publish lot** | "The draft is signed by the server. When it's published we compare, so 'AI descriptions kept as-is' is measured, not claimed." Read out the toast: **"posted in N s"** (target under 60 s). |
 | 5 | Buyer | Dashboard → **Matched for you** → 👍 on a match | "Matching is a transparent score: 60% interests, 25% business type, 15% same state, and it shows the reasons. 👍/👎 is how we measure 'matches rated useful'." |
 | 6 | Buyer | **Browse** → search "denim" → open the new lot → ♡ save → **Buy** | "Buying reserves the lot for 15 minutes with one atomic database update, so two buyers can never both get it. The amount is computed on the server, never sent by the browser." |
-| 7 | Buyer | In the dialog: **Try the failed-payment path** → then **Pay** | "With keys this is Razorpay's own window, and the server checks its signature. A tampered callback is rejected; there's a test for it (`test_tampered_callback_is_rejected_and_nothing_changes`)." |
+| 7 | Buyer | In the simulator, try a failed payment, then pay. In Razorpay test mode, use the provider's test checkout and wait for **Payment received**. | "The server checks the signature and confirms capture. An authorization by itself shows Confirming payment." |
 | 8 | Seller | 🔔 shows the new order → Orders → open it → **Mark picked up** | "The buyer's phone appears only now that it's paid. The buttons come from the server's `allowedActions`, so the UI can't offer an illegal move." |
 | 9 | Admin | Overview → **Picked up → mark in transit** → open the order → Mark in transit → Mark delivered | "The admin plays the delivery partner (simulated logistics, a deliberate scope decision). Delivering writes exactly one impact record." |
 | 10 | Seller | **Earnings** → Withdraw → **Impact** | "The payout unlocks on delivery. The withdrawal is a simulated settlement (real payouts need RazorpayX and KYC). Impact is built only from impact records: one per delivered order." |
@@ -46,8 +48,9 @@ cd ../flow && npm run dev                  # http://localhost:3000
 | 85% of AI descriptions kept | Seller KPI "AI descriptions kept as-is", from signed drafts (counts real AI drafts only) |
 | Post in under 60 s | the "posted in N s" toast (27–44 s in our runs) |
 | Matches rated useful | the buyer hero line, from 👍/👎 |
-| Same account on web and mobile | step 12 |
-| < 2 s page loads | browser dev tools → Network on any page (local API answers in tens of ms) |
+| Same account on web and mobile | Step 12. Time a physical Android camera post and confirm it appears on the website. |
+| < 2 s page loads | Record browser Network timings for Dashboard, Browse, and Listing Detail in the environment used for the demonstration. |
+| Five classmates complete a task unaided | Record pass/fail for each person and where they needed help. |
 
 ## Likely questions
 

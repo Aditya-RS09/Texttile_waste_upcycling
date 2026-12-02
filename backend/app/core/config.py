@@ -6,6 +6,7 @@ server, never in the React or Flutter apps (PPT slide 12).
 
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Fine for local development only. app/main.py warns while this is still in use.
@@ -13,7 +14,7 @@ DEV_JWT_SECRET = "dev-only-insecure-secret-change-me-before-deploy"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     database_url: str = "mysql+pymysql://reweave:reweave@localhost:3306/reweave"
 
@@ -36,11 +37,23 @@ class Settings(BaseSettings):
     razorpay_key_secret: str | None = None
     razorpay_webhook_secret: str | None = None
 
+    @model_validator(mode="after")
+    def validate_razorpay_configuration(self) -> "Settings":
+        configured = [bool(value and value.strip()) for value in (
+            self.razorpay_key_id, self.razorpay_key_secret, self.razorpay_webhook_secret,
+        )]
+        if any(configured) and not all(configured):
+            raise ValueError("Set all three Razorpay settings or leave all three empty for simulation.")
+        if all(configured) and not self.razorpay_key_id.startswith("rzp_test_"):
+            raise ValueError("ReWeave checkout requires a Razorpay test-mode key ID.")
+        return self
+
     @property
     def razorpay_enabled(self) -> bool:
-        """Real Razorpay (test mode) when both keys are set; otherwise simulated payments.
-        Unsetting the keys is also the rollback switch for the payments phase."""
-        return bool(self.razorpay_key_id and self.razorpay_key_secret)
+        """The key pair and webhook secret are validated together at startup."""
+        return all(value and value.strip() for value in (
+            self.razorpay_key_id, self.razorpay_key_secret, self.razorpay_webhook_secret,
+        ))
 
     @property
     def cors_origin_list(self) -> list[str]:

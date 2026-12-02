@@ -32,6 +32,10 @@ def needs_refund(order: Order) -> bool:
     return order.status is S.cancelled and order.payment_status is PaymentStatus.paid
 
 
+def payment_confirmation_pending(order: Order) -> bool:
+    return any(p.status is PaymentStatus.pending and p.razorpay_payment_id for p in order.payments)
+
+
 def check_move(order: Order, to: S, user: User) -> tuple[int, str] | None:
     """None if `user` may move `order` to `to`, else (http_status, reason)."""
     allowed_roles = TRANSITIONS.get((order.status, to))
@@ -45,6 +49,8 @@ def check_move(order: Order, to: S, user: User) -> tuple[int, str] | None:
         return 403, "Only this order's seller can do that."
     if user.role is R.buyer and order.buyer_id != user.id:
         return 403, "Only this order's buyer can do that."
+    if to is S.cancelled and payment_confirmation_pending(order):
+        return 409, "This payment is being confirmed. Check the order again before cancelling."
     return None
 
 

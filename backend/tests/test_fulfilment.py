@@ -149,12 +149,17 @@ def test_admin_refund_puts_the_lot_back_on_sale(client, seeded, db_session):
 def razorpay_mode(monkeypatch):
     monkeypatch.setattr(settings, "razorpay_key_id", "rzp_test_K")
     monkeypatch.setattr(settings, "razorpay_key_secret", "secret")
+    monkeypatch.setattr(settings, "razorpay_webhook_secret", "webhook-secret")
     counter = itertools.count(1)
     monkeypatch.setattr(payments, "create_gateway_order", lambda amount, receipt, notes: f"order_T{next(counter)}")
 
 
-def _razorpay_pay(client, token, checkout, payment_id):
+def _razorpay_pay(client, token, checkout, payment_id, monkeypatch):
     oid = checkout["gatewayOrderId"]
+    monkeypatch.setattr(payments, "fetch_gateway_payment", lambda pid: {
+        "id": pid, "order_id": oid, "amount": checkout["amountPaise"],
+        "currency": "INR", "status": "captured",
+    })
     sig = hmac.new(b"secret", f"{oid}|{payment_id}".encode(), hashlib.sha256).hexdigest()
     return client.post("/api/payments/verify", headers=auth_header(token), json={
         "razorpay_order_id": oid, "razorpay_payment_id": payment_id, "razorpay_signature": sig})
@@ -165,7 +170,7 @@ def test_refund_goes_through_razorpay_when_keyed(client, seeded, razorpay_mode, 
     monkeypatch.setattr(payments, "refund_payment",
                         lambda pid, amount, receipt: calls.append((pid, amount, receipt)) or "rfnd_ABC")
     checkout = _buy(client, seeded[BUYER])
-    _razorpay_pay(client, seeded[BUYER], checkout, "pay_REAL1")
+    _razorpay_pay(client, seeded[BUYER], checkout, "pay_REAL1", monkeypatch)
 
     assert _move(client, seeded[ADMIN], checkout["order"]["id"], "refunded").status_code == 200
     assert calls == [("pay_REAL1", 243750, checkout["order"]["code"])]
@@ -177,7 +182,7 @@ def test_refund_failure_changes_nothing(client, seeded, razorpay_mode, monkeypat
         raise payments.GatewayError("Razorpay down")
     monkeypatch.setattr(payments, "refund_payment", boom)
     checkout = _buy(client, seeded[BUYER])
-    _razorpay_pay(client, seeded[BUYER], checkout, "pay_REAL2")
+    _razorpay_pay(client, seeded[BUYER], checkout, "pay_REAL2", monkeypatch)
     events_before = len(_get(client, seeded[ADMIN], checkout["order"]["id"])["events"])
 
     assert _move(client, seeded[ADMIN], checkout["order"]["id"], "refunded").status_code == 502
@@ -191,8 +196,8 @@ def test_refund_needed_after_late_payment(client, seeded, razorpay_mode, db_sess
     db_session.get(Listing, 1041).reserved_until = utcnow() - timedelta(minutes=1)
     db_session.commit()
     second = _buy(client, seeded[OTHER_BUYER])
-    _razorpay_pay(client, seeded[OTHER_BUYER], second, "pay_WINNER")
-    assert _razorpay_pay(client, seeded[BUYER], first, "pay_LATE").status_code == 409
+    _razorpay_pay(client, seeded[OTHER_BUYER], second, "pay_WINNER", monkeypatch)
+    assert _razorpay_pay(client, seeded[BUYER], first, "pay_LATE", monkeypatch).status_code == 409
 
     first_id = first["order"]["id"]
     assert f"ORD-{first_id} needs a refund" in _inbox(client, seeded[ADMIN])
