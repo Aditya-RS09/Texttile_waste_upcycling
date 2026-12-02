@@ -9,13 +9,16 @@
 
 const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
 const upTo2 = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
+const paise = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const DASH = '—'
 
-// 18400 -> "₹18,400" (Indian grouping: 1,86,000). decimals: 1344.5 -> "₹1,344.5"
+// 18400 -> "₹18,400" (Indian grouping: 1,86,000).
+// decimals: 1344.5 -> "₹1,344.50" (money shows both paise digits), 5016 -> "₹5,016"
 export function rupees(value, { decimals = false } = {}) {
   if (value == null) return DASH
-  return '₹' + (decimals ? upTo2 : whole).format(value)
+  const exact = decimals && Math.round(value * 100) % 100 !== 0
+  return '₹' + (exact ? paise : whole).format(value)
 }
 
 // big totals the Indian way: 186000 -> "₹1.86 L", 12500000 -> "₹1.25 Cr"

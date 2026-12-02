@@ -119,7 +119,15 @@ export default function SellerListings() {
             {q && <> matching “{q}” · <button type="button" className="btn btn--link" onClick={() => setParam('q', '')}>clear search</button></>}
           </p>
         </div>
-        <GlassButton as="link" to="/seller/post" variant="primary">＋ Post scrap</GlassButton>
+        <div className="row wrap">
+          {/* the same search as the top bar, which is hidden on phones */}
+          <form role="search" className="filters-search" onSubmit={(e) => { e.preventDefault(); setParam('q', new FormData(e.target).get('q').trim()) }}>
+            <label className="sr-only" htmlFor="mine-q">Search your lots</label>
+            <input id="mine-q" name="q" className="input" type="search" placeholder="Search your lots…" defaultValue={q} key={q} />
+            <button type="submit" className="btn">Search</button>
+          </form>
+          <GlassButton as="link" to="/seller/post" variant="primary">＋ Post scrap</GlassButton>
+        </div>
       </div>
 
       <div className="tabs tabs--scroll" role="tablist" aria-label="Filter by status">

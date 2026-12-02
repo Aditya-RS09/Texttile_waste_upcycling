@@ -4,6 +4,7 @@
     POST /api/seller/withdraw                        simulated settlement of delivered payouts
     GET  /api/seller/report.csv                      "Download report" (opens in Excel)
     GET  /api/buyer/summary | chart | activity       buyer dashboard
+    GET  /api/impact                                 Impact pages: your impact records (admin: all)
     GET  /api/public/stats                           login page numbers (no login needed)
 """
 
@@ -15,10 +16,18 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import require_role
+from app.core.deps import get_current_user, require_role
 from app.db.session import get_db
 from app.models import ImpactRecord, Order, OrderStatus, PayoutStatus, User, UserRole
-from app.schemas.dashboard import ActivityItem, BuyerSummary, ChartPoint, PublicStats, SellerSummary, WithdrawOut
+from app.schemas.dashboard import (
+    ActivityItem,
+    BuyerSummary,
+    ChartPoint,
+    ImpactReport,
+    PublicStats,
+    SellerSummary,
+    WithdrawOut,
+)
 from app.services import dashboard
 from app.services.money import paise_to_rupees
 from app.services.notifications import notify, rupees
@@ -120,6 +129,11 @@ def buyer_activity(buyer: User = Depends(buyer_only), db: Session = Depends(get_
 
 
 # ---------------------------------------------------------------- public
+
+@router.get("/impact", response_model=ImpactReport)
+def impact(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> ImpactReport:
+    return dashboard.impact_report(db, user)
+
 
 @router.get("/public/stats", response_model=PublicStats)
 def public_stats(db: Session = Depends(get_db)) -> PublicStats:

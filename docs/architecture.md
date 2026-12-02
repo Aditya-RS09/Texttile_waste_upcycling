@@ -18,7 +18,7 @@ flowchart LR
 ## Parts
 | Part | Responsibility | Lives in | Talks to |
 |---|---|---|---|
-| Web app | all buyer, seller and admin screens | `flow/src/` | API, Razorpay Checkout |
+| Web app | all buyer, seller and admin screens; checkout (`components/Checkout.jsx`) | `flow/src/` | API, Razorpay Checkout.js (loaded only in real-payment mode) |
 | Mobile app | seller: login, camera post (AI draft), my listings, my orders (+ mark picked up) | `mobile/lib/` | API |
 | API | rules: auth, roles, pricing, orders, payments, impact | `backend/app/` | DB, storage, OpenAI, Razorpay |
 | Routers | HTTP endpoints, one file per area | `backend/app/routers/` | services, models |
@@ -36,11 +36,11 @@ flowchart LR
 |---|---|---|
 | OpenAI | image → listing draft | `OPENAI_API_KEY` in `backend/.env` / host env |
 | Razorpay (test mode) | orders, checkout, webhook | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
-| Cloudinary (prod, optional) | photo hosting | planned env vars, Phase 12 |
-| Railway / Vercel (proposed) | hosting | host dashboards |
+| Railway / Render (proposed) | API container (`backend/Dockerfile`) + MySQL; a volume at `/app/uploads` for photos | host dashboard env vars (`README.md` table) |
+| Vercel / Netlify (proposed) | the web app (`flow/vercel.json`, `VITE_API_URL`) | host dashboard |
 
 ## Where things go
 - **New endpoint:** `backend/app/routers/<area>.py` → `include_router` in `main.py`; schemas in `schemas/<area>.py` (extend `CamelModel`); logic in `services/`; tests in `backend/tests/test_<area>.py`.
 - **Schema change:** model → `alembic revision --autogenerate` → review → test (see `backend-schema.md`).
-- **New web page:** `flow/src/pages/<Role><Name>.jsx`, route in `App.jsx`, API calls via `src/api/`, styles in the matching `global.css` section.
+- **New web page:** `flow/src/pages/<Role><Name>.jsx`, route in `App.jsx`, a menu item in `DashboardLayout.jsx`. Load data with `useApi()` (`src/hooks/`), print with `src/lib/format.js` and `labels.js`, and show `StateView` for loading/empty/error. Styles go in `global.css` section "8b. APP PAGES". Pages shared by roles (orders, order detail, impact) take a `role` prop.
 - **Mobile:** screens in `mobile/lib/screens/`, every API call in `mobile/lib/api/api_client.dart`, tests in `mobile/test/` (MockClient), the live journey in `mobile/test/live_api_test.dart`.

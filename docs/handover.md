@@ -2,23 +2,40 @@
 
 ## Current state
 _Rewrite this section each time. Last updated: 2026-10-28 · claude-opus-5-5_
-- **Working on:** the "one go" plan for all remaining work (`implementation-plan.md` → "Remaining work"). PRs #1–#9 are merged. Phase 7 (web seller screens) is done in its PR. Next: Phase 8 → 9 → 10 → 12, each a stacked PR.
-- **Done:** backend Phases 1–5, Flutter Phase 11, web Phase 6 (+ its browser checks, which found and fixed a 360 px overflow), web Phase 7.
-- **Next step:** Phase 8 (Browse, Listing detail, Saved, Checkout) on branch `web/buyer-screens`, stacked on `web/seller-screens`.
+- **Working on:** nothing in progress. The whole "one go" plan is built: web Phases 7–10 and the Phase 12 ship kit are in stacked PRs #10 → #11 → #12 → #13 → #14, waiting to be merged in that order.
+- **Done:** backend (Phases 1–5), Flutter seller app (11), web app on the real API for all 3 roles (6–10), ship kit (12: demo lots, README, demo script, Postman collection + runner, Dockerfile, Vercel config, review-notes status).
+- **Next step (needs you):**
+  - merge #10 → #14 in order
+  - say yes or no to deploying (Railway + Vercel), and the accounts to use
+  - a real MySQL run (install MySQL locally, or use Railway's)
+  - Razorpay test keys + a public webhook URL; an OpenAI key and budget
+  - install the APK on a real Android phone
+- **For Aditya** (see `REVIEW_NOTES.md` → "Status after the end-to-end build"): the missing references (D1), cited CO₂ and new-fabric price factors (D2), the research-gap wording (D4), updating the PPT architecture diagram (A5), and rehearsing `demo-script.md`.
 - **Blocked on / open questions:**
-  - Confirm or edit `constraints.md` (draft).
-  - Phase 12 items that need you: real MySQL, hosting accounts + deploy OK, Razorpay test keys, OpenAI key, a real phone for the APK.
-  - CO₂ and new-fabric price sources from Aditya.
+  - Confirm or edit `constraints.md` (still a draft).
+  - The deploy and keys above.
 - **Gotchas:**
-  - No MySQL or Docker on this Mac: tests and local runs use SQLite. Check on real MySQL before the demo.
+  - No MySQL or Docker on this Mac: tests and local runs use SQLite; `backend/Dockerfile` has never been built here (only its start command was run). Check on real MySQL before the demo.
   - Use `/opt/homebrew/bin/python3.12` (system `python3` is 3.9); the venv is `backend/.venv`.
-  - Local run for browser checks: `cd backend && rm -f dev.db && DATABASE_URL=sqlite:///./dev.db .venv/bin/alembic upgrade head && DATABASE_URL=sqlite:///./dev.db .venv/bin/python -m scripts.seed`, then `uvicorn app.main:app --port 8000 --reload`, and `cd flow && npx vite --port 3000`. Without `--reload`, backend edits need a restart.
-  - playwright-cli `goto` on the Post scrap page mid-draft triggers the "Leave site?" prompt (by design); `dialog-accept` it.
-  - Seed data has only 4 live lots; Phase 12 adds more.
+  - Local run: `cd backend && DATABASE_URL=sqlite:///./dev.db .venv/bin/alembic upgrade head && DATABASE_URL=sqlite:///./dev.db .venv/bin/python -m scripts.seed --reset`, then `uvicorn app.main:app --port 8000 --reload`, and `cd flow && npx vite --port 3000`.
+  - `seed` loads 18 lots by default; the tests use only the original 10 (`seed(db)` without `extras`), because their expected numbers are hand-computed from those.
+  - Newman couldn't be downloaded here; `docs/postman/run_collection.py` runs the same collection with httpx.
+  - playwright-cli `goto` on Post scrap mid-draft triggers "Leave site?" (by design).
   - Flutter: Android SDK installed, no emulator image, no Xcode.
 
 ## Session log
 _Newest first. One short entry per session._
+
+### 2026-10-28 (remaining work in one go: Phases 7–10, 12) · claude-opus-5-5
+- **What changed:**
+  - wrote the remaining-work plan
+  - ran the Phase 6 browser checks (fixed a 360 px overflow)
+  - built every web screen for sellers, buyers and the admin (`src/data/` deleted)
+  - added `GET /api/impact`, `q` on `/listings/mine`, and the admin password-reset script
+  - ship kit: 8 more demo lots, README, demo script, Postman collection + runner, Dockerfile, Vercel config
+  - 5 stacked PRs (#10–#14)
+- **Why:** the user merged #1–#9 and asked to plan and finish all the remaining work in one go.
+- **Left unfinished:** everything that needs accounts, keys or hardware (deploy, real MySQL, Razorpay/OpenAI keys, a real phone), plus Aditya's report and PPT items.
 
 ### 2026-10-28 (Phase 11) · claude-opus-5-5
 - **What changed:** new `mobile/` Flutter app: login, my listings, post scrap (photo → draft → publish), my orders, order detail with "Mark picked up".

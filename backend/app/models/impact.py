@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import DateTime, ForeignKey, Numeric, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.mixins import TimestampMixin
@@ -24,6 +24,9 @@ class ImpactRecord(Base):
     buyer_saved_paise: Mapped[int]  # vs buying the same kg of new fabric
 
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    # read-only convenience for the Impact pages (order code, lot title, fibre); not a new column
+    order: Mapped["Order"] = relationship()  # noqa: F821  (resolved by name in the model registry)
 
 
 class ReferencePrice(TimestampMixin, Base):

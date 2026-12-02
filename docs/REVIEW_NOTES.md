@@ -4,6 +4,31 @@ Notes from going through the repo, the Review-1 PPT and the original problem sta
 
 ---
 
+## Status after the end-to-end build (28 Oct 2026)
+
+_Added by claude-opus-5-5. The sections below are the original review (17 Oct); this table says where each point stands now._
+
+| Item | Status |
+|---|---|
+| A1 PPT promises a backend, web, Flutter and docs | ✅ All four exist: `backend/`, `flow/`, `mobile/`, `docs/` |
+| A2 Behind the Gantt chart | ✅ Re-scoped and built (`implementation-plan.md`, Phases 1–12) |
+| A3 Post scrap and the other missing screens | ✅ Every sidebar item is a working page for all 3 roles |
+| A4 Logistics | ✅ Simulated: seller "picked up" → admin "in transit" → "delivered" (`decisions.md`) |
+| A5 Missing from the architecture diagram | ✅ Built (admin role, notifications, refunds, photo storage, shared JWT). **Aditya: update the PPT diagram** (`architecture.md` has the new one) |
+| B1–B11 Frontend bugs, fake numbers, dead buttons, no API layer, demo passwords, stale code, swatch photos | ✅ Fixed; `src/data/` is deleted, and every number comes from the API |
+| C1 Commit history | ✅ From 17 Oct on: one PR per phase with real messages (PRs #1–#14) |
+| C2 Repo name typo, `flow/` name, `flow/.file/launch.json`, no top-level README | Partly: top-level `README.md` added. The renames were **not** done (renaming `flow/` would break every link and PR; the repo name is Aditya's call) |
+| D1 References slide (6 of 12 papers) | ❌ **Aditya: add the 6 missing references** |
+| D2 CO₂ and "62% cheaper" have no source | ❌ **Aditya: give a cited CO₂ factor and new-fabric price per fibre** (they go in `reference_prices`; until then the UI shows "—") |
+| D3 "88% of matches useful" needs ratings | ✅ 👍/👎 on matched lots; the buyer dashboard shows the real % |
+| D4 Research-gap table ticks | ❌ **Aditya: re-check the wording now that the features exist; cite the competitor columns** |
+| D5 Business rules (5% fee, whole lots, simulated payout) | ✅ Built and shown in the UI; add them to the report |
+| D6 AI risks | ✅ Price clamping, rule-based fallback, timeout, honest notices; **mention them in the viva** (`demo-script.md`) |
+| D7 Privacy | ✅ Phone, e-mail and pickup address are shown only after payment |
+| D8 Accessibility | ✅ Badges carry words, icon buttons have labels, skip link, keyboard-only posting tested |
+
+---
+
 ## A. Gaps between the PPT and the repo (fix these first)
 
 1. **The PPT promises more than the repo has.** Slide 5 says the repository holds *"the FastAPI backend, the React web app, the Flutter mobile app, the MySQL schema and the project documentation"*. Until `backend/` was added, the repo had only the React app, on fake data. There is still no Flutter app and no docs.

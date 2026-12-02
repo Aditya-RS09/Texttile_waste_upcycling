@@ -25,7 +25,16 @@ from app.models import (
     User,
     UserRole,
 )
-from app.schemas.dashboard import ActivityItem, BuyerSummary, ChartPoint, PublicStats, SellerSummary
+from app.schemas.dashboard import (
+    ActivityItem,
+    BuyerSummary,
+    ChartPoint,
+    FibreImpact,
+    ImpactRecordOut,
+    ImpactReport,
+    PublicStats,
+    SellerSummary,
+)
 from app.services.matching import match_accuracy
 from app.services.money import paise_to_rupees
 from app.services.orders import utcnow
@@ -178,6 +187,47 @@ def activity(db: Session, user: User, limit: int = 6) -> list[ActivityItem]:
                       .order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit))
     return [ActivityItem(icon=n.icon, text=n.text, meta=n.meta, tone=n.tone,
                          time=n.created_at.replace(tzinfo=timezone.utc)) for n in rows]
+
+
+def impact_report(db: Session, user: User, recent: int = 20) -> ImpactReport:
+    """The Impact pages: only impact_records (one per delivered order), never estimates.
+    CO2 and buyer savings stay None while their reference factors are the 0 placeholders."""
+    stmt = select(ImpactRecord).options(selectinload(ImpactRecord.order).selectinload(Order.listing))
+    if user.role is UserRole.seller:
+        stmt = stmt.where(ImpactRecord.seller_id == user.id)
+    elif user.role is UserRole.buyer:
+        stmt = stmt.where(ImpactRecord.buyer_id == user.id)
+    records = db.scalars(stmt.order_by(ImpactRecord.created_at.desc(), ImpactRecord.id.desc())).all()
+
+    co2 = sum((r.co2_avoided_kg for r in records), Decimal(0))
+    saved = sum(r.buyer_saved_paise for r in records)
+    fibres: dict[str, list] = {}
+    for r in records:
+        bucket = fibres.setdefault(r.order.listing.fibre, [Decimal(0), 0])
+        bucket[0] += r.kg_diverted
+        bucket[1] += 1
+
+    return ImpactReport(
+        delivered_orders=len(records),
+        kg_diverted=_kg(sum((r.kg_diverted for r in records), Decimal(0))),
+        co2_avoided_kg=_kg(co2) if co2 > 0 else None,
+        earned_rupees=paise_to_rupees(sum(r.seller_earned_paise for r in records)),
+        buyer_saved_rupees=paise_to_rupees(saved) if saved > 0 else None,
+        by_fibre=[FibreImpact(fibre=f, kg=_kg(kg), orders=n)
+                  for f, (kg, n) in sorted(fibres.items(), key=lambda item: item[1][0], reverse=True)],
+        by_month=_monthly_series([(r.created_at, r.kg_diverted) for r in records], utcnow()),
+        records=[
+            ImpactRecordOut(
+                order_id=r.order_id, order_code=r.order.code, listing_title=r.order.listing.title,
+                fibre=r.order.listing.fibre, kg=_kg(r.kg_diverted),
+                co2_kg=_kg(r.co2_avoided_kg) if r.co2_avoided_kg > 0 else None,
+                earned_rupees=paise_to_rupees(r.seller_earned_paise),
+                buyer_saved_rupees=paise_to_rupees(r.buyer_saved_paise) if r.buyer_saved_paise > 0 else None,
+                delivered_on=r.created_at.date().isoformat(),
+            )
+            for r in records[:recent]
+        ],
+    )
 
 
 def public_stats(db: Session) -> PublicStats:

@@ -2,6 +2,18 @@
 
 _Newest first. Log the why, not just the what._
 
+### 2026-10-28 · Forgot password: a help page + an admin CLI script, no reset endpoint
+- Context: Phase 10. "Forgot password?" was plain text. This version has no e-mail or SMS service (out of scope in the PRD).
+- Options: a web "reset" form with no proof of identity; a dev-only reset endpoint; e-mail links (needs a mail provider); a help page plus an operator script.
+- Decision: `/forgot-password` explains what to do. The admin checks who is asking (e.g. calls the phone on the account) and runs `python -m scripts.reset_password <email>`, which prints a temporary password.
+- Why:
+  - A reset form without proof would let anyone take over any account.
+  - A web endpoint, even a dev-only one, is a backdoor risk once deployed.
+  - The script needs shell access to the server, which only the operator has.
+  - It changes no auth code: it uses the existing `hash_password`.
+- Revisit: add e-mailed reset links (signed, single-use, 30-minute token) when a mail provider is chosen.
+- Made by: claude-opus-5-5
+
 ### 2026-10-28 · Web screens: no new libraries, native dialog, drafts survive navigation
 - Context: Phases 7–10 add about 15 web pages in a few days. The global rules say to ask before adding big dependencies.
 - Options:

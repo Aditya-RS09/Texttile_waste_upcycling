@@ -166,3 +166,36 @@ def test_public_stats_need_no_login(client, seeded):
     assert res.status_code == 200
     assert res.json() == {"wasteSavedKg": 31.9, "earnedByFactoriesRupees": 8872.05, "liveListings": 4,
                           "units": 4, "deliveredOrders": 2}
+
+
+def test_impact_report_is_scoped_to_the_caller(client, seeded):
+    """GET /api/impact: only impact records, one per delivered order, scoped by role."""
+    seller = _get(client, seeded[SELLER], "/api/impact")
+    assert seller["deliveredOrders"] == 1 and seller["kgDiverted"] == 22.0
+    assert seller["earnedRupees"] == 5016.0
+    assert [r["orderCode"] for r in seller["records"]] == ["ORD-2291"]
+    assert seller["byFibre"] == [{"fibre": "Cotton", "kg": 22.0, "orders": 1}]
+    assert len(seller["byMonth"]) == 6
+
+    buyer = _get(client, seeded[BUYER], "/api/impact")
+    assert buyer["deliveredOrders"] == 2 and buyer["kgDiverted"] == 31.9
+    assert sorted(r["orderCode"] for r in buyer["records"]) == ["ORD-2259", "ORD-2291"]
+
+    admin = _get(client, seeded[ADMIN], "/api/impact")
+    assert admin["deliveredOrders"] == 2  # every delivered order in the seed
+
+    # reference factors are still the 0 placeholders: say "not available", never 0
+    assert seller["co2AvoidedKg"] is None and buyer["buyerSavedRupees"] is None
+    assert all(r["co2Kg"] is None for r in buyer["records"])
+
+    assert client.get("/api/impact").status_code == 401
+
+
+def test_impact_report_grows_with_each_delivery(client, seeded):
+    before = _get(client, seeded[SELLER], "/api/impact")
+    order_id = _deliver_new_order(client, seeded)
+    after = _get(client, seeded[SELLER], "/api/impact")
+    assert after["deliveredOrders"] == before["deliveredOrders"] + 1
+    assert after["records"][0]["orderId"] == order_id  # newest first
+    assert after["kgDiverted"] == round(before["kgDiverted"] + after["records"][0]["kg"], 2)
+
