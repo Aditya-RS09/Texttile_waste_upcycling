@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { apiError, mediaUrl } from '../api/client.js'
 import PhotoImage from '../components/PhotoImage.jsx'
 import useApi from '../hooks/useApi.js'
-import useCheckout from '../components/Checkout.jsx'
+import useCheckout, { isConfirmingPayment } from '../components/Checkout.jsx'
 import { useToast } from '../components/Toast.jsx'
 import GlassButton from '../components/GlassButton.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -49,7 +49,8 @@ export default function OrderDetail({ role }) {
   const status = label(ORDER_STATUS, order.status)
   const payment = label(PAYMENT_STATUS, order.payment)
   const hold = order.status === 'placed' && order.reservedUntil ? countdown(order.reservedUntil) : null
-  const canPay = role === 'buyer' && order.status === 'placed' && order.payment !== 'paid' && hold?.seconds > 0
+  const confirming = role === 'buyer' && isConfirmingPayment(order)
+  const canPay = role === 'buyer' && order.status === 'placed' && !confirming && hold?.seconds > 0
   const lotLink = role === 'buyer' ? `/buyer/listings/${order.listingId}` : role === 'seller' ? `/seller/listings/${order.listingId}/edit` : null
 
   async function doMove() {
@@ -124,7 +125,12 @@ export default function OrderDetail({ role }) {
           This order was cancelled after money was taken. {role === 'admin' ? 'Refund the buyer below.' : 'Reweave will refund the buyer in full.'}
         </div>
       )}
-      {order.status === 'placed' && !canPay && role === 'buyer' && (
+      {confirming && (
+        <div className="notice notice--warn mb-5" role="status">
+          Confirming payment. <button type="button" className="btn btn--link" onClick={reload}>Refresh status</button>
+        </div>
+      )}
+      {order.status === 'placed' && !canPay && !confirming && role === 'buyer' && (
         <div className="notice notice--warn mb-5">The payment hold has ended. Open the lot again to buy it.</div>
       )}
 

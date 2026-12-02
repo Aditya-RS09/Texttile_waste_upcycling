@@ -88,6 +88,9 @@ def change_status(
 def order_detail(order_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> OrderDetailOut:
     order_service.release_expired_reservations(db)
     try:
-        return order_service.to_order_detail(order_service.get_order_for(db, order_id, user), user)
+        order = order_service.get_order_for(db, order_id, user)
+        if user.role is UserRole.buyer and order_service.reconcile_gateway_payment(db, order):
+            order = order_service.get_order_for(db, order_id, user)
+        return order_service.to_order_detail(order, user)
     except OrderError as exc:
         raise _http(exc)

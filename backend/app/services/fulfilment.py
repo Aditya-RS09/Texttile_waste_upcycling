@@ -15,12 +15,13 @@ import logging
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models import Listing, ListingStatus, Order, OrderStatus as S, PaymentStatus, User, UserRole
 from app.services import payments
 from app.services.impact import record_impact
 from app.services.notifications import notify, order_line, rupees
 from app.services.order_rules import check_move
-from app.services.orders import OrderError, _event, utcnow
+from app.services.orders import OrderError, _event, lock_order, utcnow
 
 log = logging.getLogger("reweave.fulfilment")
 
@@ -41,6 +42,7 @@ DEFAULT_NOTE = {
 
 
 def move(db: Session, order: Order, to: S, actor: User, note: str | None = None) -> Order:
+    order = lock_order(db, order)
     problem = check_move(order, to, actor)
     if problem:
         raise OrderError(*problem)
@@ -75,6 +77,8 @@ def _refund_at_gateway(db: Session, order: Order) -> None:
     payment = next((p for p in order.payments if p.status is PaymentStatus.paid), None)
     if payment is None or not payment.razorpay_payment_id:
         raise OrderError(409, "No captured payment found to refund.")
+    if not payment.razorpay_order_id.startswith(("sim_order_", "order_seed_")) and not settings.razorpay_enabled:
+        raise OrderError(503, "Razorpay is not configured for this refund.")
     try:
         refund_id = payments.refund_payment(payment.razorpay_payment_id, order.amount_paise, receipt=order.code)
     except payments.GatewayError as exc:

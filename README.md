@@ -57,14 +57,14 @@ For the Chrome run, add `http://localhost:5555` to `CORS_ORIGINS` in `backend/.e
 
 Without keys the app still works end to end:
 - **AI:** with no `OPENAI_API_KEY`, listings come from a rule-based starter draft, and the UI says so.
-- **Payments:** with no Razorpay keys, payments are *simulated*. The checkout says so plainly, and the simulate route doesn't exist once keys are set.
+- **Payments:** with all three Razorpay settings empty, checkout uses the labelled simulator. With test-mode credentials and a webhook secret configured, checkout waits for verified capture.
 
-Add the keys in `backend/.env` to switch to the real services; no code changes are needed.
+Use [the release handover](docs/release-handover.md) to configure provider credentials and the test webhook on the backend host.
 
 ## Tests
 
 ```bash
-cd backend && pytest                       # 136 tests: auth, listings, AI, orders, payments (incl. tampered signatures), impact...
+cd backend && pytest                       # auth, listings, AI, orders, payments, impact
 cd flow && npm run build                   # the web app compiles
 cd mobile && flutter analyze && flutter test
 backend/.venv/bin/python docs/postman/run_collection.py docs/postman/reweave.postman_collection.json   # the whole journey against a running API
@@ -88,7 +88,7 @@ API environment variables (see `backend/.env.example`):
 | `CORS_ORIGINS` | The web app's URL(s), comma-separated |
 | `UPLOAD_DIR` | Where photos are stored |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Real AI drafts (optional) |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test mode (optional). Webhook URL: `https://<api-host>/api/payments/webhook` |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Set all three on the backend for test checkout, or leave all three empty for simulation. See the [webhook setup](docs/release-handover.md#enable-razorpay-test-checkout). |
 | `PLATFORM_FEE_PERCENT`, `RESERVATION_MINUTES` | 5% fee, 15-minute hold |
 
 ## Where to read more

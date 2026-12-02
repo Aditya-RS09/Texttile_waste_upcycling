@@ -35,14 +35,14 @@ Failure handling: a bad file → 413/415 with a readable `detail`; a photo URL w
    - `services/payments.py` → `create_gateway_order()` (Razorpay `order.create`, or `sim_order_…`). Then `Payment` is saved and committed.
    - Returns `CheckoutOut` (gateway order id, public key id, `amountPaise`, `reservedUntil`, prefill).
 2. Paying happens in `routers/payments.py`:
-   - `verify_payment()`: `payment_signature_ok()` (HMAC of `order_id|payment_id`, key secret) → `mark_paid()`
-   - `razorpay_webhook()`: reads the raw body, `webhook_signature_ok()`, checks the amount → `mark_paid()` / `mark_failed()`
+   - `verify_payment()` verifies the HMAC using the stored gateway order ID and fetches the payment from Razorpay.
+   - `razorpay_webhook()` verifies the raw-body HMAC before processing an event. Both paths check the gateway order, payment ID, amount, currency and provider status.
    - `simulate_payment()`: 404 when keys are set → `mark_paid()` / `mark_failed()`
-3. `mark_paid()` is idempotent: the order becomes `paid`, the lot `sold`, and a "paid" event is written. A late payment for an expired hold is handled; see the feature doc.
+3. An authorized payment stays pending and buyer order detail can recheck it. Confirmed capture locks the listing, order and payment before marking them paid and sold. Replays leave the timeline and notifications intact. A late capture can claim an available lot or require an admin refund.
 
 Failure handling:
 - lot taken → 409
-- Razorpay down → 502 (the reservation is rolled back)
+- Gateway order creation unavailable → 502 and reservation rollback. A temporary confirmation lookup failure → 503 and the checkout keeps checking.
 - bad signature → 400 and nothing changes
 - a stranger's order → 404
 

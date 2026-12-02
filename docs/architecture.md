@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated: 2026-10-28 · claude-opus-5-5_
+_Last updated 2026-12-02 · GPT-6_
 
 ## Map
 ```mermaid
@@ -8,10 +8,10 @@ flowchart LR
   Web[React web<br/>flow/] -->|/api + Bearer JWT| API[FastAPI<br/>backend/app]
   Mobile[Flutter seller app<br/>mobile/] -->|/api + Bearer JWT| API
   API --> DB[(MySQL 8)]
-  API --> Store[(Photos<br/>uploads/ or Cloudinary)]
+  API --> Store[(Listing photos<br/>Persistent upload volume)]
   API -.->|vision draft| OpenAI
-  API -.->|orders, verify| Razorpay
-  Razorpay -.->|webhook| API
+  API -.->|Create order, fetch capture, refund| Razorpay
+  Razorpay -.->|Signed webhooks| API
   Web -.->|Checkout.js| Razorpay
 ```
 
@@ -27,8 +27,8 @@ flowchart LR
 | Migrations | schema history | `backend/alembic/versions/` | MySQL |
 
 ## Data flow
-- **Post scrap:** photo → `/uploads/photo` (resized, saved) → `/ai/describe` (OpenAI or fallback, clamped by pricing) → seller edits → `/listings` (stores `ai_raw`, `ai_kept`) → matching → notifications.
-- **Buy:** `/orders` (atomic reserve, amount computed on the server, Razorpay order) → Checkout → `/payments/verify` or webhook (signature check) → order `paid`, lot `sold` → events + notifications.
+- **Post scrap:** upload produces a full image and thumbnail. The AI or fallback generates an editable draft. The published listing links to the primary photo, and the web editor can replace it.
+- **Buy:** FastAPI reserves the lot and creates a Razorpay order with the server-calculated amount. A signed checkout callback triggers a provider lookup, or a signed webhook arrives directly. Both feed the same locked transaction. An authorization can be rechecked from the buyer order, and a verified capture marks the order paid and the lot sold.
 - **Deliver:** seller `picked_up` → admin `in_transit`, `delivered` → impact record (once) → dashboards read the aggregates.
 
 ## External services

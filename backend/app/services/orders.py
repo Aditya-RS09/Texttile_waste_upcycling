@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.config import settings
 from app.models import (
@@ -96,7 +97,9 @@ def release_expired_reservations(db: Session) -> int:
         if not won:
             continue
         released += 1
-        for order in db.scalars(select(Order).where(Order.listing_id == listing_id, Order.status == OrderStatus.placed)):
+        for order in db.scalars(select(Order).where(
+            Order.listing_id == listing_id, Order.status == OrderStatus.placed
+        ).with_for_update().execution_options(populate_existing=True)):
             order.status = OrderStatus.cancelled
             order.payment_status = PaymentStatus.failed
             order.cancelled_at = now
@@ -127,7 +130,10 @@ def place_order(db: Session, buyer: User, listing_id: int) -> tuple[Order, Payme
         )
     )
     if existing is not None:
-        return existing, latest_payment(existing), True
+        payment = latest_payment(existing) if existing.payments else None
+        if payment is None or payment.razorpay_order_id.startswith("sim_order_") == settings.razorpay_enabled:
+            raise OrderError(409, "This hold uses an earlier payment setup. Cancel it from My orders or wait for it to end, then try again.")
+        return existing, payment, True
 
     if not reserve_listing(db, listing_id):
         raise OrderError(409, "Someone else just bought or is buying this lot.")
@@ -175,6 +181,77 @@ def latest_payment(order: Order) -> Payment:
 
 # ---------------------------------------------------------------- payment results
 
+def lock_order(db: Session, order: Order) -> Order:
+    # Match the lock order used by reservations and expiry: listing, then order, then payment.
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite ignores FOR UPDATE. A write acquires its transaction lock before the state read.
+        db.execute(update(Listing).where(Listing.id == order.listing_id)
+                   .values(updated_at=Listing.updated_at))
+    else:
+        db.scalar(select(Listing).where(Listing.id == order.listing_id).with_for_update()
+                  .execution_options(populate_existing=True))
+    order = db.scalar(select(Order).where(Order.id == order.id).with_for_update()
+                      .execution_options(populate_existing=True))
+    current_payments = db.scalars(select(Payment).where(Payment.order_id == order.id).with_for_update()
+                                  .execution_options(populate_existing=True)).all()
+    set_committed_value(order, "payments", current_payments)
+    return order
+
+
+def _lock_payment(db: Session, payment: Payment) -> tuple[Order, Payment]:
+    order = lock_order(db, payment.order)
+    return order, next(candidate for candidate in order.payments if candidate.id == payment.id)
+
+
+def apply_gateway_payment(
+    db: Session,
+    payment: Payment,
+    entity: dict,
+    payment_id: str,
+    *,
+    signature: str | None = None,
+    raw_event: dict | None = None,
+) -> Order:
+    if (not isinstance(entity, dict) or not isinstance(payment_id, str) or not payment_id
+            or entity.get("id") != payment_id
+            or entity.get("order_id") != payment.razorpay_order_id
+            or entity.get("amount") != payment.amount_paise
+            or entity.get("currency") != "INR"):
+        raise OrderError(400, "The checked payment does not match the order.")
+
+    state = entity.get("status")
+    if state == "captured":
+        method = METHOD_NAMES.get(entity.get("method"))
+        return mark_paid(db, payment, payment_id, method, signature=signature, raw_event=raw_event)
+    if state == "failed":
+        return mark_failed(db, payment, raw_event=raw_event, payment_id=payment_id)
+    if state in ("created", "authorized"):
+        order, payment = _lock_payment(db, payment)
+        if payment.status in (PaymentStatus.pending, PaymentStatus.failed) and (
+            payment.razorpay_payment_id is None
+            or (payment.razorpay_payment_id != payment_id and payment.status is PaymentStatus.failed)
+        ):
+            payment.status = PaymentStatus.pending
+            payment.razorpay_payment_id = payment_id
+        db.commit()
+        return order
+    raise OrderError(400, "Razorpay returned an unexpected payment status.")
+
+
+def reconcile_gateway_payment(db: Session, order: Order) -> bool:
+    payment = next((p for p in order.payments if p.status is PaymentStatus.pending
+                    and p.razorpay_payment_id), None)
+    if payment is None or not settings.razorpay_enabled:
+        return False
+    try:
+        payment_id = payment.razorpay_payment_id
+        entity = payments.fetch_gateway_payment(payment_id)
+        apply_gateway_payment(db, payment, entity, payment_id)
+    except (OrderError, payments.GatewayError) as exc:
+        log.warning("Payment reconciliation for %s: %s", order.code, exc)
+    return True
+
+
 def mark_paid(
     db: Session,
     payment: Payment,
@@ -183,10 +260,10 @@ def mark_paid(
     signature: str | None = None,
     raw_event: dict | None = None,
 ) -> Order:
-    """Callers must have verified the payment (signature or simulated mode) first."""
-    order = payment.order
+    """Apply a verified capture or a simulated payment once."""
+    order, payment = _lock_payment(db, payment)
 
-    if payment.status is PaymentStatus.paid:
+    if payment.status in (PaymentStatus.paid, PaymentStatus.refunded):
         if payment.razorpay_payment_id != payment_id:
             raise OrderError(409, "This order is already paid.")
         # replay of the same payment (e.g. webhook after verify): fill in details, change nothing else
@@ -242,17 +319,21 @@ def mark_paid(
     return order
 
 
-def mark_failed(db: Session, payment: Payment, raw_event: dict | None = None) -> Order:
-    order = payment.order
-    if payment.status is PaymentStatus.pending:
+def mark_failed(db: Session, payment: Payment, raw_event: dict | None = None,
+                payment_id: str | None = None) -> Order:
+    order, payment = _lock_payment(db, payment)
+    if payment.status is PaymentStatus.pending and (
+        payment.razorpay_payment_id is None or payment.razorpay_payment_id == payment_id
+    ):
         payment.status = PaymentStatus.failed
+        payment.razorpay_payment_id = payment_id
         if raw_event:
             payment.raw_event = raw_event
         if order.status is OrderStatus.placed:
             _event(order, OrderStatus.placed, "Payment attempt failed; the buyer can try again")
             notify(db, order.buyer_id, "payment", "⚠", f"Payment failed for {order.code}",
                    "You can try again before the hold ends", "warn")
-        db.commit()
+    db.commit()
     return order
 
 
@@ -277,7 +358,8 @@ def _load_options():
 def get_order_for(db: Session, order_id: int, user: User) -> Order:
     """The order if `user` is its buyer, its seller or an admin; otherwise 404 (not 403,
     so order ids can't be probed)."""
-    order = db.scalar(select(Order).options(*_load_options()).where(Order.id == order_id))
+    order = db.scalar(select(Order).options(*_load_options()).where(Order.id == order_id)
+                      .execution_options(populate_existing=True))
     if order is None or (user.role is not UserRole.admin and user.id not in (order.buyer_id, order.seller_id)):
         raise OrderError(404, "Order not found.")
     return order

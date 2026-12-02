@@ -18,6 +18,8 @@ import uuid
 
 from app.core.config import settings
 
+GATEWAY_TIMEOUT = 5
+
 
 class GatewayError(Exception):
     """Razorpay was unreachable or refused the order. The caller rolls back the reservation."""
@@ -27,26 +29,36 @@ def mode() -> str:
     return "razorpay" if settings.razorpay_enabled else "simulated"
 
 
+def _client():
+    import razorpay
+
+    return razorpay.Client(auth=(settings.razorpay_key_id, settings.razorpay_key_secret))
+
+
 def create_gateway_order(amount_paise: int, receipt: str, notes: dict[str, str]) -> str:
     if not settings.razorpay_enabled:
         return f"sim_order_{uuid.uuid4().hex[:14]}"
 
-    import razorpay  # imported lazily so the simulated mode never needs the SDK
-
-    client = razorpay.Client(auth=(settings.razorpay_key_id, settings.razorpay_key_secret))
     try:
-        order = client.order.create(
+        order = _client().order.create(
             data={
                 "amount": amount_paise,       # server-computed; the browser never sends an amount
                 "currency": "INR",
                 "receipt": receipt,           # our order code, e.g. ORD-2301
-                "payment_capture": True,      # capture automatically, no manual step
                 "notes": notes,
-            }
+            },
+            timeout=GATEWAY_TIMEOUT,
         )
-    except Exception as exc:  # network, bad keys, Razorpay outage
-        raise GatewayError(str(exc) or type(exc).__name__) from exc
-    return order["id"]
+        return order["id"]
+    except Exception as exc:
+        raise GatewayError(f"Order creation failed ({type(exc).__name__})") from exc
+
+
+def fetch_gateway_payment(payment_id: str) -> dict:
+    try:
+        return _client().payment.fetch(payment_id, timeout=GATEWAY_TIMEOUT)
+    except Exception as exc:
+        raise GatewayError(f"Payment lookup failed ({type(exc).__name__})") from exc
 
 
 def _hmac_hex(secret: str, message: bytes) -> str:
@@ -76,11 +88,9 @@ def refund_payment(payment_id: str, amount_paise: int, receipt: str) -> str:
     if not settings.razorpay_enabled or payment_id.startswith("sim_pay_"):
         return f"sim_rfnd_{uuid.uuid4().hex[:14]}"
 
-    import razorpay
-
-    client = razorpay.Client(auth=(settings.razorpay_key_id, settings.razorpay_key_secret))
     try:
-        refund = client.payment.refund(payment_id, {"amount": amount_paise, "speed": "normal", "receipt": receipt})
+        refund = _client().payment.refund(payment_id, {"amount": amount_paise, "speed": "normal", "receipt": receipt},
+                                          timeout=GATEWAY_TIMEOUT)
+        return refund["id"]
     except Exception as exc:
-        raise GatewayError(str(exc) or type(exc).__name__) from exc
-    return refund["id"]
+        raise GatewayError(f"Refund request failed ({type(exc).__name__})") from exc
