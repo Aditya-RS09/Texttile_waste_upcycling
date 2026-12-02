@@ -91,19 +91,20 @@ def _match_words(stmt, q: str):
     return stmt
 
 
-def _load(db: Session, listing_id: int) -> Listing:
-    listing = db.scalar(
+def _load(db: Session, listing_id: int, *, lock: bool = False) -> Listing:
+    stmt = (
         select(Listing)
         .options(selectinload(Listing.seller), selectinload(Listing.photos))
         .where(Listing.id == listing_id)
     )
+    listing = db.scalar(stmt.with_for_update() if lock else stmt)
     if listing is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Listing not found.")
     return listing
 
 
-def _owned(db: Session, listing_id: int, user: User) -> Listing:
-    listing = _load(db, listing_id)
+def _owned(db: Session, listing_id: int, user: User, *, lock: bool = False) -> Listing:
+    listing = _load(db, listing_id, lock=lock)
     if listing.seller_id != user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only change your own lots.")
     return listing
@@ -383,7 +384,8 @@ def update_listing(
     seller: User = Depends(require_role(UserRole.seller)),
     db: Session = Depends(get_db),
 ) -> ListingOut:
-    listing = _owned(db, listing_id, seller)
+    # A buyer may be reserving the lot while its owner is saving a replacement.
+    listing = _owned(db, listing_id, seller, lock=True)
     if listing.status not in EDITABLE_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, f"This lot is {listing.status.value} and can't be edited.")
 
@@ -409,13 +411,20 @@ def update_listing(
     if "status" in changes:
         listing.status = ListingStatus(changes["status"])
     if "photo_url" in changes:
-        if not is_our_photo(changes["photo_url"]):
+        url = changes["photo_url"]
+        if not is_our_photo(url):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, PHOTO_NOT_OURS)
-        for photo in listing.photos:
-            photo.is_primary = False
-        listing.photos.append(ListingPhoto(url=changes["photo_url"], is_primary=True))
+        # Read the latest photos under the same lock, including on MySQL's repeatable reads.
+        photos = db.scalars(select(ListingPhoto).where(ListingPhoto.listing_id == listing_id)
+                            .order_by(ListingPhoto.id).with_for_update()).all()
+        primary = next((photo for photo in photos if photo.url == url), None)
+        for photo in photos:
+            photo.is_primary = photo is primary
+        if primary is None:
+            db.add(ListingPhoto(listing_id=listing_id, url=url, is_primary=True))
 
     db.commit()
+    db.expire(listing, ["photos"])
     listing = _load(db, listing.id)
     if went_live:
         matching.notify_matching_buyers(db, listing)

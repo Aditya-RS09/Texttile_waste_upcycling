@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import api, { apiError, mediaUrl } from '../api/client.js'
+import { uploadListingPhoto } from '../api/listingPhoto.js'
+import PhotoImage from '../components/PhotoImage.jsx'
 import { useToast } from '../components/Toast.jsx'
 import GlassButton from '../components/GlassButton.jsx'
 import PhotoField from '../components/PhotoField.jsx'
@@ -53,6 +55,7 @@ export default function SellerPost() {
   const [formErrors, setFormErrors] = useState({})
 
   const [busy, setBusy] = useState('')            // '' | 'upload' | 'describe' | 'publish'
+  const [uploadProgress, setUploadProgress] = useState(null)
   const [serverError, setServerError] = useState('')
   const startedAt = useRef(saved?.startedAt ?? Date.now()) // the stopwatch for "posted in N s"
 
@@ -104,9 +107,8 @@ export default function SellerPost() {
       let photo = uploaded
       if (!photo) {
         setBusy('upload')
-        const body = new FormData()
-        body.append('file', file)
-        photo = (await api.post('/uploads/photo', body)).data
+        setUploadProgress(null)
+        photo = await uploadListingPhoto(file, setUploadProgress)
         setUploaded(photo)
       }
       setBusy('describe')
@@ -193,7 +195,8 @@ export default function SellerPost() {
       {!draft ? (
         /* ======================= STEP 1 ======================= */
         <form className="card post-step1" onSubmit={generate} noValidate>
-          <PhotoField previewUrl={preview} onPick={pickPhoto} error={photoError} disabled={Boolean(busy)} />
+          <PhotoField previewUrl={preview} fallbackUrl={mediaUrl(uploaded?.photoUrl)}
+            onPick={pickPhoto} error={photoError} disabled={Boolean(busy)} />
 
           <div className="col">
             <div className="field">
@@ -223,10 +226,12 @@ export default function SellerPost() {
             </div>
 
             <GlassButton variant="primary" size="lg" type="submit" block disabled={Boolean(busy)}>
-              {busy === 'upload' ? 'Uploading photo…' : busy === 'describe' ? 'Writing your listing…' : '✨ Generate listing'}
+              {busy === 'upload' ? 'Uploading photo…' : busy === 'describe' ? 'Writing your listing…' : serverError ? 'Retry generation' : '✨ Generate listing'}
             </GlassButton>
             <p className="hint text-center" aria-live="polite">
-              {busy === 'describe' ? 'This usually takes a few seconds.' : 'You can change everything before it goes live.'}
+              {busy === 'upload' && uploadProgress !== null
+                ? `${uploadProgress}% uploaded`
+                : busy === 'describe' ? 'This usually takes a few seconds.' : 'You can change everything before it goes live.'}
             </p>
           </div>
         </form>
@@ -235,7 +240,7 @@ export default function SellerPost() {
         <div className="post-step2">
           <aside className="card post-photo">
             <div className="post-photo-img" style={{ background: uploaded?.swatch }}>
-              {preview && <img src={preview} alt="Your scrap photo" />}
+              <PhotoImage src={preview} fallbackSrc={mediaUrl(uploaded?.photoUrl)} alt="Your scrap photo" />
             </div>
             <div className="row mt-3">
               <span className="swatch-dot" style={{ background: uploaded?.swatch }} aria-hidden="true" />

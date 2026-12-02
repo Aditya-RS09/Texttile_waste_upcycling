@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-12-02 · GPT-6 · Listing photo storage and retry
+
+Keep the existing single primary listing photo and local upload paths. Deployment uses a persistent volume, which keeps the current mobile and web clients compatible. The editor keeps the output of a successful upload so a save retry does not create another file. The listing service reuses the same photo record on an ambiguous save retry.
+
 _Newest first. Log the why, not just the what._
 
 ### 2026-10-28 · Forgot password: a help page + an admin CLI script, no reset endpoint
